@@ -34,7 +34,7 @@ This checklist is a practical prep list, not legal advice.
 - [ ] `TELEGRAM_BOT_TOKEN` added to Render.
 - [ ] `TELEGRAM_CHAT_ID` added to Render.
 - [ ] `TELEGRAM_MONITOR_ENABLED` left on by default, or set to `false` only if you want to pause alerts.
-- [ ] Optional tuning vars reviewed: `TELEGRAM_ALERT_COOLDOWN_MS`, `TELEGRAM_HEALTH_INTERVAL_MS`, `TELEGRAM_REPORT_INTERVAL_MS`, `TELEGRAM_DAILY_REPORT_HOUR`.
-- [ ] Confirm the bot can send a startup message, a startup digest, and a daily digest.
+- [ ] Optional tuning vars reviewed: `TELEGRAM_ALERT_COOLDOWN_MS`, `TELEGRAM_HEALTH_INTERVAL_MS`.
+- [ ] Confirm the bot sends the total registered accounts and the Israel time every three hours. Verify signup and server-error alerts independently.
 - [ ] Confirm the site-feedback widget sends reports to `/api/site-feedback` and falls back to email only if the API is unavailable.
 
