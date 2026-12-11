@@ -1,5 +1,9 @@
 import { macroEnergyPercentages } from './daily-nutrition-domain.mjs?v=20261013-nutrition-recovery-1';
-import { dashboardCopy } from './dashboard-editorial-i18n.mjs?v=20261030-focus-1';
+import { dashboardCopy } from './dashboard-editorial-i18n.mjs?v=20261119-bmr-1';
+const languageOptions = [
+ ['en','English','us'],['ar','العربية','sa'],['zh','中文','cn'],['fr','Français','fr'],
+ ['de','Deutsch','de'],['he','עברית','il'],['es','Español','es']
+];
 export const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function asDate(value) {
  const d=value?.toDate ? value.toDate() : value?.seconds != null ? new Date(value.seconds*1000) : new Date(value);
@@ -56,7 +60,7 @@ export function mountDashboard(root, initial={}, options={}) {
  const number=v=>Math.round(Number(v)||0).toLocaleString(locale());
  const navItems=()=>[
   ['dashboard','/dashboard.html','home'],['workouts','/my-workout-plans.html','barbell'],
-  ['meals','/my-nutrition-plans.html','tools-kitchen-2'],['diary','/daily-nutrition.html','clipboard'],
+  ['meals','/my-nutrition-plans.html','tools-kitchen-2'],['diary','/daily-nutrition.html','clipboard'],['bmr','/metabolism.html','calculator'],
   ['exercises','/exercise-library','player-play'],['progress','/progress.html','chart-bar'],['results','/results.html','chart-bar'],['messages','/social.html','message-circle'],['guides','/faq.html','book']
  ];
  function planName(saved,kind) {return saved.name||saved.plan?.programName||saved.plan?.planName||t[kind==='workout'?'workouts':'meals'];}
@@ -199,7 +203,21 @@ export function mountDashboard(root, initial={}, options={}) {
   if(action==='dialog-close')root.querySelector('dialog').close();
   if(action==='logout')options.onLogout?.();
   if(action==='search'){dialog('<h2>'+t.search+'</h2><input type="search" aria-label="'+t.search+'" placeholder="'+t.search+'"><nav class="search-results">'+navItems().map(([key,url])=>link(url,t[key])).join('')+'</nav>');root.querySelector('input').addEventListener('input',e=>{const q=e.target.value.toLocaleLowerCase();root.querySelectorAll('.search-results a').forEach(a=>a.hidden=!a.textContent.toLocaleLowerCase().includes(q));});}
-  if(action==='language'){dialog('<h2>Language</h2><select aria-label="Language">'+[['en','English'],['ar','العربية'],['zh','中文'],['fr','Français'],['de','Deutsch'],['he','עברית'],['es','Español']].map(([code,name])=>'<option value="'+code+'" '+(code===language?'selected':'')+'>'+name+'</option>').join('')+'</select>');root.querySelector('dialog select').addEventListener('change',e=>{language=e.target.value;t=dashboardCopy(language);try{localStorage.setItem('ofek-ai-language',language);}catch{}render();});}
+  if(action==='language'){
+   const choices=languageOptions.map(([code,name,flag])=>
+    `<button type="button" data-language="${code}" aria-pressed="${code===language}"><img src="/assets/flags/${flag}.svg" width="24" height="18" alt=""><bdi lang="${code}">${name}</bdi></button>`
+   ).join('');
+   dialog(`<h2>${t.language}</h2><div class="dashboard-language-options" data-no-auto-translate translate="no">${choices}</div>`);
+   root.querySelector('.dashboard-language-options').addEventListener('click',event=>{
+    const choice=event.target.closest('[data-language]');
+    if(!choice)return;
+    language=choice.dataset.language;
+    t=dashboardCopy(language);
+    try { localStorage.setItem('ofek-ai-language',language); } catch {}
+    render();
+    root.querySelector('.account summary')?.focus();
+   });
+  }
   if(action==='week-back'||action==='week-next'){weekOffset+=action==='week-next'?1:-1;root.querySelector('.week').innerHTML=weekHTML();}
   if(action==='day-back'||action==='day-next'){
    selectedDay.setDate(selectedDay.getDate()+(action==='day-next'?1:-1));

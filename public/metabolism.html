@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#f8f7f4">
+  <title>Metabolism calculator (BMR) · FuelPhysique</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/redesign-v1.css?v=20261019-paper-contrast-2">
+  <link rel="stylesheet" href="/css/product-editorial.css?v=20261010-product-editorial-3">
+  <link rel="stylesheet" href="/css/metabolism.css?v=20261119-1">
+  <script defer src="/js/redesign-shell.js?v=20261119-bmr-1"></script>
+  <script defer src="/js/google-analytics-consent.js?v=20261017-1"></script>
+</head>
+<body>
+  <main class="metabolism-page" id="main-content">
+    <a id="backLink" class="back-link" href="/dashboard.html">← Back to dashboard</a>
+    <header class="metabolism-hero"><span class="eyebrow">FUELPHYSIQUE</span><h1 id="pageTitle">Metabolism calculator (BMR)</h1><p id="pageIntro">Estimate your energy use at rest. Optionally add activity to estimate daily expenditure.</p></header>
+    <div class="metabolism-layout">
+      <section class="metabolism-card" aria-labelledby="formTitle">
+        <h2 id="formTitle">Your measurements</h2>
+        <form id="metabolismForm">
+          <div class="measurements-grid">
+            <label><span id="ageLabel">Age</span><input name="age" id="age" type="number" min="18" max="100" step="1" inputmode="numeric" required></label>
+            <label><span id="heightLabel">Height (cm)</span><input name="height" id="height" type="number" min="100" max="250" step="0.1" inputmode="decimal" required></label>
+            <label><span id="weightLabel">Weight (kg)</span><input name="weight" id="weight" type="number" min="30" max="300" step="0.1" inputmode="decimal" required></label>
+            <label><span id="coefficientLabel">Equation coefficient</span><select id="coefficient" name="coefficient" aria-describedby="coefficientHelp" required><option value="" id="chooseCoefficient">Choose explicitly</option><option value="male" id="maleOption">Male coefficient</option><option value="female" id="femaleOption">Female coefficient</option></select></label>
+          </div>
+          <p class="field-help" id="coefficientHelp">This is a physiological equation input, not gender identity.</p>
+          <label class="activity-field"><span id="activityLabel">Activity level (optional)</span><select id="activity" name="activity"><option value="" id="noActivity">BMR only</option><option value="sedentary" id="activitySedentary">Sedentary</option><option value="lightlyActive" id="activityLight">Lightly active</option><option value="moderatelyActive" id="activityModerate">Moderately active</option><option value="veryActive" id="activityHigh">Very active</option><option value="extremelyActive" id="activityVeryHigh">Extremely active</option></select></label>
+          <button type="submit" id="calculateButton">Calculate BMR</button>
+          <p id="calculationStatus" class="calculation-status" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+      <section class="metabolism-card result-card" aria-labelledby="resultTitle">
+        <h2 id="resultTitle">Your estimate</h2>
+        <p id="emptyResult">Enter your measurements to see the estimate.</p>
+        <div id="calculationResult" aria-live="polite" hidden>
+          <article class="result-value"><h3 id="bmrTitle">Energy at rest (BMR)</h3><p><bdi id="bmrValue"></bdi><span class="result-unit" id="bmrUnit">kcal per day</span></p><p class="result-description" id="bmrDescription">This estimates resting energy use. It is not your daily food target.</p></article>
+          <article class="daily-value" id="dailyResult" hidden><h3 id="tdeeTitle">Daily expenditure (TDEE)</h3><p><bdi id="tdeeValue"></bdi><span class="result-unit" id="tdeeUnit">kcal per day</span></p><p class="result-description" id="tdeeDescription">Includes your selected activity level. Actual needs can differ.</p></article>
+        </div>
+        <p class="estimate-note" id="estimateNote">For adults 18+. An estimate, not a measurement or an individual eating recommendation.</p>
+        <details class="method"><summary id="methodTitle">How is this calculated?</summary><p id="methodText">Uses the rounded Mifflin–St Jeor equation, as in the existing FuelPhysique calculation. Activity is used only for the daily expenditure estimate.</p><a id="methodSource" href="https://pubmed.ncbi.nlm.nih.gov/2305711/" target="_blank" rel="noopener noreferrer">Original study</a></details>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/js/metabolism.js?v=20261119-1"></script>
+</body>
+</html>

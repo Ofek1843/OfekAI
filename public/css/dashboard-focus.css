@@ -7,7 +7,26 @@ body.dashboard-editorial {
   background: var(--paper);
 }
 .dashboard-editorial .topbar { background: #dcc5a5; }
-.dashboard-editorial .sidebar { background: #e9dcc7; }
+.dashboard-editorial .sidebar { background: #e9dcc7; overflow-y:auto; overscroll-behavior:contain; }
+.dashboard-editorial .sidebar a[href="/metabolism.html"] { white-space:normal; line-height:1.45; }
+.dashboard-editorial .sidebar a[href="/metabolism.html"] .icon { flex-shrink:0; }
+.dashboard-language-options { display: grid; gap: 4px; }
+.dashboard-language-options button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.dashboard-language-options button:hover,
+.dashboard-language-options button[aria-pressed="true"] { background: var(--product-blue-soft, #eaf3fb); color: #172637; }
+.dashboard-language-options img { flex: 0 0 auto; object-fit: cover; border-radius: 2px; }
 .dashboard-editorial .dashboard-main { padding-bottom: 32px; }
 .dashboard-editorial .overview {
   grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);

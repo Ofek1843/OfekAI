@@ -12,7 +12,7 @@ test("new visitors default to English and can choose any supported landing-page 
   assert.match(I18N, /export function getLanguage\(\)[\s\S]*?return "en";/);
   assert.doesNotMatch(I18N.slice(I18N.indexOf("export function getLanguage()")), /return detectBrowserLanguage\(\)/);
   assert.doesNotMatch(AUTH, /HE\s*\/\s*EN|EN\s*\/\s*HE/i);
-  assert.match(LANDING, /<html lang="en" dir="ltr">/);
+  assert.match(LANDING, /<html\b[^>]*\blang="en"[^>]*\bdir="ltr"[^>]*>/);
   assert.match(LANDING, /id="languageWelcomeDialog"/);
   assert.match(LANDING, /data-language="en" aria-selected="true"[^>]*>English<\/button>/);
   for (const language of ["en", "he", "es", "fr", "de", "ar", "zh"]) {
@@ -38,7 +38,15 @@ test("new visitors default to English and can choose any supported landing-page 
 test("Hebrew remains an explicit authenticated settings preference", () => {
   const settings = fs.readFileSync(path.join(ROOT, "public", "app.html"), "utf8");
   const settingsScript = fs.readFileSync(path.join(ROOT, "public", "js", "settings.js"), "utf8");
-  assert.match(settings, /settingsLanguage/);
+  const picker = settings.match(/<select id="settingsLanguage"[^>]*>[\s\S]*?<\/select>/)?.[0];
+  assert.ok(picker);
+  assert.match(picker, /data-no-auto-translate/);
+  assert.match(picker, /value="en" data-flag="us" lang="en">English<\/option>/);
+  assert.match(picker, /value="he" data-flag="il" lang="he">עברית<\/option>/);
+  for (const code of ["us", "il", "es", "fr", "de", "sa", "cn"]) {
+    assert.match(picker, new RegExp(`data-flag="${code}"`));
+    assert.ok(fs.existsSync(path.join(ROOT, "public", "assets", "flags", `${code}.svg`)));
+  }
   assert.match(settingsScript, /ofek-ai-language/);
   assert.match(settingsScript, /settings\.language/);
 });

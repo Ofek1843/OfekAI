@@ -2,7 +2,7 @@
 // dropped (the activate handler below deletes any cache whose name !==
 // CACHE_NAME) -- e.g. this bump ships the guest signup/resume flow and must
 // not be served from a stale cached builder or diary page after deploy.
-const CACHE_NAME = 'fuelphysique-release-20261118-workout-tables-2';
+const CACHE_NAME = 'fuelphysique-release-20261211-bmr-language-1';
 
 // Firebase Auth's OAuth helper, proxied same-origin at /__/auth/* (see
 // lib/auth-proxy.js) so the Google consent screen shows the public domain
@@ -33,6 +33,18 @@ const urlsToCache = [
   '/',
   '/manifest.json',
   '/dashboard.html',
+  '/metabolism.html',
+  '/css/metabolism.css?v=20261119-1',
+  '/js/metabolism.js?v=20261119-1',
+  '/js/metabolism-domain.mjs',
+  '/icons/tabler/calculator.svg',
+  '/assets/flags/us.svg',
+  '/assets/flags/il.svg',
+  '/assets/flags/es.svg',
+  '/assets/flags/fr.svg',
+  '/assets/flags/de.svg',
+  '/assets/flags/sa.svg',
+  '/assets/flags/cn.svg',
   '/daily-nutrition.html',
   '/css/daily-nutrition-presentation.css?v=20261106-1',
   '/js/daily-nutrition.js?v=20261106-presentation-1',
@@ -52,9 +64,10 @@ const urlsToCache = [
   '/css/google-analytics-consent.css?v=20261017-1',
   '/css/dashboard.css',
   '/css/dashboard-editorial.css?v=20261020-guest-dashboard-1',
-  '/js/dashboard-editorial.js?v=20261020-guest-dashboard-1',
-  '/js/dashboard-editorial-view.mjs?v=20261020-guest-dashboard-1',
-  '/js/dashboard-editorial-i18n.mjs',
+  '/css/dashboard-focus.css?v=20261119-bmr-1',
+  '/js/dashboard-editorial.js?v=20261119-bmr-1',
+  '/js/dashboard-editorial-view.mjs?v=20261119-bmr-1',
+  '/js/dashboard-editorial-i18n.mjs?v=20261119-bmr-1',
   '/js/analytics.js?v=20261020-guest-dashboard-1',
   '/js/plan-sidebar.mjs',
   '/css/plan-sidebar.css?v=20261016-1',
@@ -114,6 +127,7 @@ const urlsToCache = [
   '/js/redesign-shell.js?v=20261002-brand-quality-1',
   '/js/redesign-shell.js?v=20261010-workout-paper-1',
   '/js/redesign-shell.js?v=20261017-legal-paper-1',
+  '/js/redesign-shell.js?v=20261119-bmr-1',
   '/js/i18n.js?v=20261002-brand-quality-1',
   '/js/simple-ux.js?v=20261017-nutrition-nav-1',
   '/js/dashboard.js?v=20261006-simple-3',

@@ -25,5 +25,6 @@ export function dashboardCopy(language='en') {
  const failurePrefixes={en:'Could not load',he:'לא ניתן לטעון',es:'No se pudo cargar',fr:'Chargement impossible',de:'Laden fehlgeschlagen',ar:'تعذر تحميل',zh:'无法加载'};
  const focusValues=(focusRows[language]||focusRows.en).split('|');
  const results={en:'Results',he:'תוצאות',es:'Resultados',fr:'Résultats',de:'Ergebnisse',ar:'النتائج',zh:'成果'};
- return {...Object.fromEntries(keys.map((key,index)=>[key,values[index]])),...Object.fromEntries(focusKeys.map((key,index)=>[key,focusValues[index]])),results:results[language]||results.en,messages:messages[language]||messages.en,loadFailurePrefix:failurePrefixes[language]||failurePrefixes.en};
+ const bmr={en:'Metabolism calculator (BMR)',he:'חישוב חילוף חומרים (BMR)',es:'Cálculo del metabolismo (BMR)',fr:'Calcul du métabolisme (BMR)',de:'Grundumsatz berechnen (BMR)',ar:'حساب الأيض (BMR)',zh:'基础代谢计算（BMR）'};
+ return {...Object.fromEntries(keys.map((key,index)=>[key,values[index]])),...Object.fromEntries(focusKeys.map((key,index)=>[key,focusValues[index]])),bmr:bmr[language]||bmr.en,results:results[language]||results.en,messages:messages[language]||messages.en,loadFailurePrefix:failurePrefixes[language]||failurePrefixes.en};
 }

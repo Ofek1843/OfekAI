@@ -7,7 +7,7 @@
   const paperRoutes = new Set([
     "workout-builder.html", "workout-plan-generator.html", "manual-workout-builder.html",
     "my-workout-plans.html", "nutrition-builder.html", "results.html",
-    "manual-nutrition-builder.html", "my-nutrition-plans.html", "progress.html",
+    "manual-nutrition-builder.html", "metabolism.html", "my-nutrition-plans.html", "progress.html",
     "workout-history.html", "exercise-progress.html", "workout-tracker.html",
     "social.html", "faq.html", "contact.html", "about.html",
     "accessibility.html", "community-guidelines.html", "copyright.html",
@@ -60,6 +60,7 @@
     "leaderboard-admin.html",
     "log-workout.html",
     "manual-nutrition-builder.html",
+    "metabolism.html",
     "manual-workout-builder.html",
     "my-nutrition-plans.html",
     "my-workout-plans.html",
@@ -95,6 +96,7 @@
     "faq.html",
     "nutrition-builder.html",
     "manual-nutrition-builder.html",
+    "metabolism.html",
     "my-nutrition-plans.html",
     "results.html",
     "pricing.html",
@@ -106,7 +108,7 @@
   const routeGroup = (name) => {
     if (name === "dashboard.html" || name === "app.html") return "dashboard";
     if (/workout|exercise|running|log-workout/.test(name)) return "workouts";
-    if (/nutrition/.test(name)) return "nutrition";
+    if (/nutrition|metabolism/.test(name)) return "nutrition";
     if (name === "results.html") return "results";
     if (/progress|transformation/.test(name)) return "progress";
     if (/social|leaderboard/.test(name)) return "messages";
@@ -276,6 +278,8 @@
       plans: "方案",
     },
   };
+  const metabolismLabels={en:'Metabolism calculator (BMR)',he:'חישוב חילוף חומרים (BMR)',es:'Cálculo del metabolismo (BMR)',fr:'Calcul du métabolisme (BMR)',de:'Grundumsatz berechnen (BMR)',ar:'حساب الأيض (BMR)',zh:'基础代谢计算（BMR）'};
+  for (const [language,copy] of Object.entries(translations)) copy.bmr=metabolismLabels[language]||metabolismLabels.en;
   const supportedLanguages = new Set(Object.keys(translations));
   const normalizeLanguage = (value) => supportedLanguages.has(value) ? value : "en";
   const isRtlLanguage = (value) => value === "he" || value === "ar";
@@ -380,6 +384,7 @@
           { key: "tracker", href: "/workout-tracker.html", label: copy.tracker },
           { key: "history", href: "/workout-history.html", label: copy.history },
           { key: "buildNutrition", href: "/nutrition-builder.html", label: copy.buildNutrition },
+          { key: "bmr", href: "/metabolism.html", label: copy.bmr },
           { key: "dailyNutrition", href: "/daily-nutrition.html", label: copy.dailyNutrition },
           { key: "nutrition", href: "/my-nutrition-plans.html", label: copy.nutrition },
           { key: "progress", href: "/progress.html", label: copy.progress },
@@ -516,7 +521,7 @@
     menuClose?.setAttribute("aria-label", copy.menuClose);
     if (menuClose) menuClose.textContent = copy.menuClose;
     backdrop?.setAttribute("aria-label", copy.menuClose);
-    for (const key of ["dashboard", "buildWorkout", "workouts", "tracker", "buildNutrition", "nutrition", "progress", "results", "messages", "history", "settings", "plans"]) {
+    for (const key of ["dashboard", "buildWorkout", "workouts", "tracker", "buildNutrition", "bmr", "nutrition", "progress", "results", "messages", "history", "settings", "plans"]) {
       const link = nav.querySelector(`[data-menu-key="${key}"]`);
       if (link) link.textContent = copy[key];
     }

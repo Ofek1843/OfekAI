@@ -100,6 +100,9 @@ const pages = [
     ...document.querySelectorAll(".settings-page")
 ];
 
+const languagePicker = document.getElementById("settingsLanguagePicker");
+const refreshLanguagePicker = mountLanguagePicker(elements.language, languagePicker);
+
 let activeUser = null;
 let loadedSettings = {};
 let isSaving = false;
@@ -114,6 +117,69 @@ function normalizeText(value) {
 
 function settingsLanguage() {
     return elements.language?.value || loadedSettings.language || localStorage.getItem("ofek-ai-language") || "en";
+}
+
+function mountLanguagePicker(select, picker) {
+    if (!select || !picker) return () => {};
+    const summary = picker.querySelector("summary");
+    const selection = document.getElementById("settingsLanguageSelection");
+    const group = picker.querySelector(".settings-language-options");
+
+    function languageLabel(option) {
+        const flag = document.createElement("img");
+        flag.src = `/assets/flags/${option.dataset.flag}.svg`;
+        flag.alt = "";
+        flag.width = 24;
+        flag.height = 18;
+        const name = document.createElement("bdi");
+        name.lang = option.lang;
+        name.textContent = option.label;
+        return [flag, name];
+    }
+
+    const options = Array.from(select.options);
+    const buttons = options.map(option => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.append(...languageLabel(option));
+        button.addEventListener("click", () => {
+            select.value = option.value;
+            picker.open = false;
+            summary.focus();
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+        group.append(button);
+        return button;
+    });
+
+    function refresh() {
+        const currentIndex = Math.max(0, select.selectedIndex);
+        selection.replaceChildren(...languageLabel(options[currentIndex]));
+        buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === currentIndex)));
+    }
+
+    picker.addEventListener("keydown", event => {
+        if (event.key === "Escape" && picker.open) {
+            event.preventDefault();
+            event.stopPropagation();
+            picker.open = false;
+            summary.focus();
+        } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            picker.open = true;
+            const index = buttons.indexOf(document.activeElement);
+            const direction = event.key === "ArrowDown" ? 1 : -1;
+            const next = index === -1 ? Math.max(0, select.selectedIndex) : index + direction;
+            buttons[(next + buttons.length) % buttons.length].focus();
+        }
+    });
+    document.addEventListener("pointerdown", event => {
+        if (picker.open && !picker.contains(event.target)) picker.open = false;
+    });
+    refresh();
+    select.hidden = true;
+    picker.hidden = false;
+    return refresh;
 }
 
 function clearUsernameError() {
@@ -248,6 +314,7 @@ function accountCopy() {
 }
 
 function localizeAccountSettings() {
+    refreshLanguagePicker();
     localizeSettingsInterface();
     const copy = accountCopy();
     if (elements.accountTitle) elements.accountTitle.textContent = copy.title;
@@ -669,6 +736,7 @@ function closeSettings() {
 
     elements.overlay.classList.remove("show");
 
+    if (languagePicker) languagePicker.open = false;
     elements.overlay.close();
 
     document.body.style.overflow = "";
@@ -686,6 +754,7 @@ function activateTab(tab) {
     if (!pageId) {
         return;
     }
+    if (languagePicker && pageId !== "languageSettings") languagePicker.open = false;
 
     tabs.forEach((item) => {
         const isActive = item === tab;
@@ -1008,7 +1077,7 @@ function populateSettings(
 
     setInputValue(
         elements.language,
-        settings.language || "en"
+        settings.language || localStorage.getItem("ofek-ai-language") || "en"
     );
 
     setInputValue(

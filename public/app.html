@@ -571,6 +571,82 @@ html[data-theme="light"] .coach-back-link {
       resize: vertical;
     }
 
+    .settings-language-picker {
+      --picker-surface: #fff;
+      --picker-text: #172637;
+      --picker-border: #91acc3;
+      --picker-highlight: #e7f1fb;
+    }
+
+    html[data-theme="dark"] .settings-language-picker {
+      --picker-surface: #101e2d;
+      --picker-text: #edf5ff;
+      --picker-border: #68849b;
+      --picker-highlight: #203c59;
+    }
+
+    .settings-language-picker summary,
+    .settings-language-options button {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 46px;
+      padding: 9px 13px;
+      border: 1px solid var(--picker-border);
+      border-radius: 8px;
+      background: var(--picker-surface);
+      color: var(--picker-text);
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+    }
+
+    .settings-language-picker summary::-webkit-details-marker { display: none; }
+    .settings-language-picker summary::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      margin-inline-start: auto;
+      border-inline-end: 2px solid currentColor;
+      border-block-end: 2px solid currentColor;
+      transform: translateY(-2px) rotate(45deg);
+    }
+    .settings-language-picker[open] summary::after {
+      transform: translateY(2px) rotate(225deg);
+    }
+
+    .settings-language-options {
+      display: grid;
+      gap: 3px;
+      margin-block-start: 6px;
+      padding: 5px;
+      border: 1px solid var(--picker-border);
+      border-radius: 8px;
+      background: var(--picker-surface);
+    }
+
+    .settings-language-options button { border-color: transparent; }
+    .settings-language-selection {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .settings-language-options button:hover,
+    .settings-language-options button[aria-pressed="true"] { background: var(--picker-highlight); }
+    .settings-language-picker :is(summary, button):focus-visible {
+      outline: 2px solid #1682e1;
+      outline-offset: 2px;
+    }
+    .settings-language-picker img {
+      flex: 0 0 auto;
+      width: 24px;
+      height: 18px;
+      object-fit: cover;
+      border: 1px solid var(--picker-border);
+      border-radius: 3px;
+    }
+
     .settings-social-photo {
       width: 88px;
       height: 88px;
@@ -1472,21 +1548,29 @@ html[data-theme="light"] .coach-back-link {
     Choose the default interface and response language.
   </p>
 
-  <label class="settings-field">
-    <span id="defaultLanguageLabel">
+  <div class="settings-field">
+    <label id="defaultLanguageLabel" for="settingsLanguage">
       Default language
-    </span>
+    </label>
 
-    <select id="settingsLanguage">
-      <option value="en">English</option>
-      <option value="he">Hebrew</option>
-      <option value="es">Español</option>
-      <option value="fr">Français</option>
-      <option value="de">Deutsch</option>
-      <option value="ar">العربية</option>
-      <option value="zh">中文</option>
+    <select id="settingsLanguage" data-no-auto-translate translate="no">
+      <option value="en" data-flag="us" lang="en">English</option>
+      <option value="he" data-flag="il" lang="he">עברית</option>
+      <option value="es" data-flag="es" lang="es">Español</option>
+      <option value="fr" data-flag="fr" lang="fr">Français</option>
+      <option value="de" data-flag="de" lang="de">Deutsch</option>
+      <option value="ar" data-flag="sa" lang="ar">العربية</option>
+      <option value="zh" data-flag="cn" lang="zh">中文</option>
     </select>
-  </label>
+    <details id="settingsLanguagePicker" class="settings-language-picker" hidden>
+      <summary aria-labelledby="defaultLanguageLabel settingsLanguageSelection">
+        <span id="settingsLanguageSelection" class="settings-language-selection"
+          data-no-auto-translate translate="no"></span>
+      </summary>
+      <div class="settings-language-options" role="group" aria-labelledby="defaultLanguageLabel"
+        data-no-auto-translate translate="no"></div>
+    </details>
+  </div>
 </section>
 
 <section id="notificationsSettings" class="settings-page" aria-labelledby="notificationsTitle">
@@ -1605,7 +1689,7 @@ html[data-theme="light"] .coach-back-link {
   <script type="module" src="/js/app-auth.js"></script>
   <script type="module" src="/js/user-profile.js"></script>
   <script type="module" src="/js/theme-toggle.js"></script>
-  <script type="module" src="/js/settings.js?v=20261112-1"></script>
+  <script type="module" src="/js/settings.js?v=20261211-language-picker-1"></script>
   <script type="module" src="/js/push-notifications.js"></script>
 <script>
   const mobileHistoryToggle = document.getElementById("mobileHistoryToggle");
