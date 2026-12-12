@@ -1,5 +1,6 @@
 import { auth, db } from "./firebase-config.js";
-import { openSavedWorkout } from "./saved-workout-view.mjs?v=20261105-replace-1";
+import { openSavedWorkout } from "./saved-workout-view.mjs?v=20261212-workout-share-1";
+import { setupPlanSharing } from "./plan-sharing.js?v=20261212-workout-share-1";
 import { normalizeSubscription } from "./subscription-plans.js";
 import { trackPageView } from "./analytics.js";
 import {
@@ -281,6 +282,17 @@ function renderPlanEditor(savedPlan) {
 }
 
 function attachPlanEventListeners() {
+  plansGrid.querySelectorAll(".external-plan-share").forEach(button => {
+    if (button.dataset.bound === "true") return;
+    button.dataset.bound = "true";
+    setupPlanSharing(button, {
+      type: "workout", language: currentLanguage, allowPrint: false,
+      getPlan: () => {
+        const saved = workoutPlans.find(plan => plan.id === button.closest(".plan-card").dataset.planId);
+        return saved && { ...saved.plan, programName: saved.name || saved.plan?.programName };
+      }
+    });
+  });
   plansGrid.querySelectorAll(".view-plan-button").forEach(button => {
     button.addEventListener("click", () => {
       const saved = workoutPlans.find(plan => plan.id === button.closest(".plan-card").dataset.planId);
@@ -429,7 +441,8 @@ function renderPlans() {
           <button class="activate-button" type="button" ${isActive ? "disabled" : ""}>
             ${isActive ? ui.currentPlan : ui.usePlan}
           </button>
-          <a class="share-social-link" href="/social.html?share=workout&amp;sourceId=${encodeURIComponent(id)}">${isHebrew ? "שיתוף עם חבר" : "Share with friend"}</a>
+          ${plan.sessions?.length ? `<button class="external-plan-share" type="button">${isHebrew ? "שיתוף חיצוני" : "Share externally"}</button>` : ""}
+          <a class="share-social-link" href="/social.html?share=workout&amp;sourceId=${encodeURIComponent(id)}">${isHebrew ? "שיתוף ב־FuelPhysique" : "Share in FuelPhysique"}</a>
           <div class="manage-actions">
             <button class="rename-button" type="button">✏️ ${ui.rename}</button>
             <button class="edit-button" type="button">🛠️ ${ui.edit}</button>

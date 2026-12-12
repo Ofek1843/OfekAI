@@ -1,4 +1,5 @@
 import { mountSavedReplacement, replaceSavedPlan } from './saved-plan-replacement.mjs';
+import { setupPlanSharing } from './plan-sharing.js?v=20261212-workout-share-1';
 import { muscleAnatomySvg } from './muscle-anatomy.mjs';
 import { exerciseImageUrl, fallbackExerciseImageUrl } from './exercise-image.js';
 import { setExerciseMedia } from './exercise-media.js';
@@ -60,9 +61,13 @@ export async function openSavedWorkout(saved, user, language = 'en', options = {
     if(focused)content.querySelector(`[data-workout-tab="${focused}"]`)?.focus();
   };
   dialog.dir=he?'rtl':'ltr';
-  dialog.innerHTML = `<header class="saved-workout-header"><h2>${esc(name)}</h2><button type="button" data-close aria-label="${he?'סגירה':'Close'}">×</button></header><div data-content>${workoutReviewMarkup(local.program,local.weeklyVolume,language,selected,editable)}</div>`;
+  dialog.innerHTML = `<header class="saved-workout-header"><h2>${esc(name)}</h2><div class="saved-workout-header-actions">${local.program.sessions?.length ? `<button type="button" class="external-plan-share">${he?'שיתוף':'Share'}</button>` : ""}<button type="button" data-close aria-label="${he?'סגירה':'Close'}">×</button></div></header><div data-content>${workoutReviewMarkup(local.program,local.weeklyVolume,language,selected,editable)}</div>`;
   document.body.append(dialog); const heading=dialog.querySelector('h2'); heading.id=dialog.id+'Title'; dialog.setAttribute('aria-labelledby',heading.id); dialog.showModal();
   dialog.querySelector('[data-close]').onclick = () => dialog.close();
+  setupPlanSharing(dialog.querySelector(".external-plan-share"), {
+    type: "workout", language, allowPrint: false,
+    getPlan: () => ({ ...local.program, programName: name })
+  });
   dialog.addEventListener('close', () => { dialog.remove(); }, {once:true});
   dialog.addEventListener('error', event => {
     if(event.target.matches('img[data-fallback-src]')) { event.target.src = event.target.dataset.fallbackSrc; delete event.target.dataset.fallbackSrc; }

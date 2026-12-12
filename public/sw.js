@@ -2,7 +2,7 @@
 // dropped (the activate handler below deletes any cache whose name !==
 // CACHE_NAME) -- e.g. this bump ships the guest signup/resume flow and must
 // not be served from a stale cached builder or diary page after deploy.
-const CACHE_NAME = 'fuelphysique-release-20261211-bmr-language-1';
+const CACHE_NAME = 'fuelphysique-release-20261212-workout-share-1';
 
 // Firebase Auth's OAuth helper, proxied same-origin at /__/auth/* (see
 // lib/auth-proxy.js) so the Google consent screen shows the public domain
@@ -50,6 +50,12 @@ const urlsToCache = [
   '/js/daily-nutrition.js?v=20261106-presentation-1',
   '/js/daily-nutrition-i18n.mjs?v=20261106-presentation-1',
   '/workout-builder.html',
+  '/manual-workout-builder.html',
+  '/my-workout-plans.html',
+  '/css/plan-sharing.css?v=20261212-workout-share-1',
+  '/js/plan-sharing.js?v=20261212-workout-share-1',
+  '/js/manual-workout-builder.js?v=20261212-workout-share-1',
+  '/js/my-workout-plans.js?v=20261212-workout-share-1',
   '/nutrition-builder.html',
   '/workout-tracker.html',
   '/log-workout.html',
@@ -65,8 +71,8 @@ const urlsToCache = [
   '/css/dashboard.css',
   '/css/dashboard-editorial.css?v=20261020-guest-dashboard-1',
   '/css/dashboard-focus.css?v=20261119-bmr-1',
-  '/js/dashboard-editorial.js?v=20261119-bmr-1',
-  '/js/dashboard-editorial-view.mjs?v=20261119-bmr-1',
+  '/js/dashboard-editorial.js?v=20261212-workout-share-1',
+  '/js/dashboard-editorial-view.mjs?v=20261212-workout-share-1',
   '/js/dashboard-editorial-i18n.mjs?v=20261119-bmr-1',
   '/js/analytics.js?v=20261020-guest-dashboard-1',
   '/js/plan-sidebar.mjs',
@@ -91,7 +97,7 @@ const urlsToCache = [
   '/css/landing-mobile-clarity.css?v=20261020-guest-dashboard-1',
   '/css/landing-product-previews.css?v=20261013-product-preview-1',
   '/css/saved-workout-view.css?v=20261015-plan-tabs-1',
-  '/js/saved-workout-view.mjs?v=20261015-plan-tabs-1',
+  '/js/saved-workout-view.mjs?v=20261212-workout-share-1',
   '/js/saved-workout-volume.mjs?v=20261015-plan-tabs-1',
   '/js/workout-volume-data.mjs',
   '/css/site-quality.css?v=20261007-mobile-clarity-2',

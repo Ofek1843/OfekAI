@@ -177,7 +177,7 @@ export function mountDashboard(root, initial={}, options={}) {
  async function showPlan(kind,id) {
   const saved=(model[kind==='workout'?'workouts':'meals']||[]).find(p=>p.id===id);if(!saved)return;
   if(kind==='workout'){
-   const {openSavedWorkout}=await import('./saved-workout-view.mjs?v=20261105-replace-1');
+   const {openSavedWorkout}=await import('./saved-workout-view.mjs?v=20261212-workout-share-1');
    await openSavedWorkout(saved,options.workoutUser,language,{onSaved:render});
    return;
   }

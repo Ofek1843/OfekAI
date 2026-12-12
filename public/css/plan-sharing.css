@@ -1,1 +1,67 @@
-.plan-share-dialog{width:min(470px,calc(100% - 24px));padding:26px;border:1px solid rgba(101, 184, 159,.3);border-radius:21px;color:#f3f0e8;background:#1a2324;box-shadow:0 30px 100px #000}.plan-share-dialog::backdrop{background:rgba(8, 13, 13,.8);backdrop-filter:blur(7px)}.plan-share-dialog>span{color:#7fc8b4;font-size:10px;font-weight:900;letter-spacing:.14em}.plan-share-dialog h2{margin:6px 35px 7px 0;font-size:27px}.plan-share-dialog p{color:#8e9d99;line-height:1.5}.share-close{position:absolute;top:13px;right:16px;border:0;color:#8e9d99;background:none;font-size:29px;cursor:pointer}.share-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:19px}.share-options button,.share-program-button{padding:12px 14px;border:1px solid rgba(89, 173, 120,.35);border-radius:11px;color:#dcfce7;background:linear-gradient(135deg,rgba(89, 173, 120,.2),rgba(16,185,129,.12));font-weight:850;cursor:pointer}.share-options button:hover,.share-program-button:hover{transform:translateY(-1px);background:rgba(89, 173, 120,.25)}html[data-theme=light] .plan-share-dialog{color:#1a2324;background:#f8fffb;box-shadow:0 30px 80px rgba(30,41,59,.25)}@media(max-width:520px){.share-options{grid-template-columns:1fr}.plan-share-dialog{padding:21px}.plan-share-dialog h2{margin-left:0}}
+.plan-share-dialog {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(29rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.5rem;
+  border: 1px solid var(--fp-border, #c3d6ea);
+  border-radius: 1rem;
+  background: var(--fp-surface, white);
+  color: var(--fp-text-primary, #102743);
+  text-align: start;
+  box-shadow: 0 1.5rem 4rem #06172c55;
+}
+.plan-share-dialog::backdrop { background: #06172caa; }
+.plan-share-dialog h2 { margin: 0 0 .5rem; padding-inline-end: 2.75rem; }
+.plan-share-dialog p { margin: 0; line-height: 1.5; }
+.plan-share-dialog .share-close {
+  position: absolute;
+  inset-block-start: .55rem;
+  inset-inline-end: .55rem;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: .5rem;
+  background: transparent;
+  color: inherit;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+.share-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+  margin-block: 1.15rem 0;
+}
+.share-options > :is(a, button),
+.external-plan-share,
+.share-program-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: .55rem .8rem;
+  border: 1px solid var(--fp-border-strong, #8fb0d1);
+  border-radius: .55rem;
+  background: var(--fp-surface-soft, #eaf2fb);
+  color: var(--fp-text-primary, #102743);
+  font: inherit;
+  font-weight: 750;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.share-options [data-share="whatsapp"] { background: #166648; border-color: #166648; color: white; }
+.plan-share-dialog :is(a, button, textarea):focus-visible,
+.external-plan-share:focus-visible { outline: 3px solid #2f9bff; outline-offset: 2px; }
+.plan-share-dialog .share-feedback:not(:empty) { margin-block-start: .7rem; }
+.plan-share-dialog .share-text { width: 100%; box-sizing: border-box; margin-block-start: .5rem; }
+.external-plan-share[hidden] { display: none; }
+.saved-workout-header-actions { display: flex; align-items: center; gap: .5rem; }
+.saved-workout-header .external-plan-share { width: auto; height: auto; white-space: nowrap; font-size: .88rem; }
+@media (max-width: 370px) { .share-options { grid-template-columns: 1fr; } }
