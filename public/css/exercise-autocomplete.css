@@ -1,0 +1,45 @@
+/* Exercise autocomplete listbox — floats above the page and the mobile
+   keyboard (positioned by exercise-autocomplete.js). */
+.exercise-suggest {
+  /* !important: redesigned routes set position: relative on every direct body
+     child, which would drop this out of the fixed layer. */
+  position: fixed !important;
+  /* Clear the fixed feedback button while suggestions are open. */
+  z-index: 10002;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--fp-border);
+  border-radius: 14px;
+  background: var(--fp-surface);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+.exercise-suggest[hidden] { display: none; }
+.exercise-suggest li {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 48px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  color: var(--fp-text-primary);
+  cursor: pointer;
+}
+.exercise-suggest li.is-active,
+.exercise-suggest li:hover { background: var(--fp-surface-soft); }
+.exercise-suggest img {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  border-radius: 9px;
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--fp-border);
+}
+.exercise-suggest-text { display: grid; gap: 2px; min-width: 0; }
+.exercise-suggest-text strong { font-size: 14px; font-weight: 750; }
+.exercise-suggest-text small { color: var(--fp-text-muted); font-size: 12px; }

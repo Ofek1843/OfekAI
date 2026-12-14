@@ -1,10 +1,10 @@
 import { mountSavedReplacement, replaceSavedPlan } from './saved-plan-replacement.mjs';
 import { setupPlanSharing } from './plan-sharing.js?v=20261212-workout-share-1';
 import { muscleAnatomySvg } from './muscle-anatomy.mjs';
-import { exerciseImageUrl, fallbackExerciseImageUrl } from './exercise-image.js';
-import { setExerciseMedia } from './exercise-media.js';
+import { exerciseImageUrl, fallbackExerciseImageUrl } from './exercise-image.js?v=20261213-basic-exercises-1';
+import { setExerciseMedia } from './exercise-media.js?v=20261213-basic-exercises-1';
 import { demonstrationModel } from './exercise-demo-preference.js';
-import { calculateSavedWeeklySets } from './saved-workout-volume.mjs?v=20261015-plan-tabs-1';
+import { calculateSavedWeeklySets } from './saved-workout-volume.mjs?v=20261213-basic-exercises-1';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const genericNotes = new Set([
   'Choose a load allowing controlled technique at the prescribed RIR. Stop and seek appropriate advice for pain or unusual symptoms.',

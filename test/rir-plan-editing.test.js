@@ -5,7 +5,7 @@ const functions=['escapeHtml','getExerciseRestSeconds','renderExerciseRow','read
   const match=editorSource.match(new RegExp('function '+name+'\\([\\s\\S]*?\\n}'));
   assert.ok(match,name+' is available');return match[0];
 });
-const editor=vm.runInNewContext(functions.join('\n')+'\n({renderExerciseRow,readEditedExercises})',{ui:{exerciseName:'Exercise',sets:'Sets',rest:'Rest',remove:'Remove',defaultExercise:'New exercise'}});
+const editor=vm.runInNewContext(functions.join('\n')+'\n({renderExerciseRow,readEditedExercises})',{ui:{exerciseName:'Exercise',sets:'Sets',rest:'Rest',remove:'Remove',defaultExercise:'New exercise'},findExercise:name=>name==='Back Squat'?{name,equipment:'Barbell',muscleGroup:'Quads'}:null,resolveSavedExerciseId:()=> 'barbell-squat'});
 test('editing RIR preserves legacy rep data and supports RIR zero',()=>{
   const exercise={name:'Bench Press',exerciseId:'barbell-bench-press',sets:3,reps:'8-12',restSeconds:90,rir:0};
   const {document}=parseHTML('<section>'+editor.renderExerciseRow(exercise)+'</section>');
@@ -15,12 +15,20 @@ test('editing RIR preserves legacy rep data and supports RIR zero',()=>{
   const saved=editor.readEditedExercises(document.querySelector('section'),{exercises:[exercise]})[0];
   assert.equal(saved.rir,'2');assert.equal(saved.reps,'8-12');assert.equal(saved.exerciseId,'barbell-bench-press');
 });
-test('renaming a manual exercise clears stale movement ids before volume counting',()=>{
+test('renaming a saved exercise updates the movement identity and equipment',()=>{
   const exercise={name:'Bench Press',exerciseId:'barbell-bench-press',demoName:'Bench Press',sets:3,reps:'12',restSeconds:90,rir:'1-3'};
   const {document}=parseHTML('<section>'+editor.renderExerciseRow(exercise)+'</section>');
   document.querySelector('.editor-exercise-name').value='Back Squat';
   const saved=editor.readEditedExercises(document.querySelector('section'),{exercises:[exercise]})[0];
-  assert.equal(saved.exerciseId,'');assert.equal(saved.demoName,'Back Squat');assert.equal(saved.reps,'12');
+  assert.equal(saved.exerciseId,'barbell-squat');assert.equal(saved.demoName,'Back Squat');assert.equal(saved.equipment,'Barbell');assert.equal(saved.reps,'12');
+});
+test('a new custom row preserves its own settings and does not inherit removed exercise metadata',()=>{
+  const previous={name:'Bench Press',exerciseId:'barbell-bench-press',sets:5,reps:'12',notes:'Original note'};
+  const {document}=parseHTML('<section>'+editor.renderExerciseRow({name:'My custom lift',sets:2,rir:0,restSeconds:0},null)+'</section>');
+  const saved=editor.readEditedExercises(document.querySelector('section'),{exercises:[previous]})[0];
+  assert.deepEqual([saved.name,saved.sets,saved.rir,saved.restSeconds],['My custom lift',2,'0',0]);
+  assert.equal(saved.notes,undefined);
+  assert.equal(saved.exerciseId,'');
 });
 test('manual builder saves the editable RIR instead of a hidden fixed value',()=>{
   const source=fs.readFileSync('public/js/manual-workout-builder.js','utf8');

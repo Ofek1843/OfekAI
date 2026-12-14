@@ -9,7 +9,7 @@ const {WORKOUT_EXERCISE_CATALOG,WORKOUT_EXERCISE_ALIAS_MAP}=require('../lib/work
 const {EXERCISE_SETCREDITS}=require('../lib/workout-setcredits-map');
 test('browser credits stay identical to the authoritative server catalog',()=>{
   assert.deepEqual(workoutVolumeAliases,WORKOUT_EXERCISE_ALIAS_MAP);
-  assert.deepEqual(workoutVolumeCatalog,Object.fromEntries(Object.entries(WORKOUT_EXERCISE_CATALOG).map(([id,e])=>[id,{image:e.image,credits:EXERCISE_SETCREDITS[id]||{}}])));
+  assert.deepEqual(workoutVolumeCatalog,Object.fromEntries(Object.entries(WORKOUT_EXERCISE_CATALOG).map(([id,e])=>[id,{image:e.image,credits:e.setCredits,...(e.conditioning?{conditioning:true}:{})}])));
 });
 test('local and server weekly counts agree for every catalog movement',()=>{
   for(const id of Object.keys(workoutVolumeCatalog)){
@@ -29,4 +29,16 @@ test('a manual Upper/Lower plan counts all sessions, zero-work muscles, and edit
 test('unknown custom exercises are reported without invented muscle credits',()=>{
   const result=calculateSavedWeeklySets({sessions:[{exercises:[{name:'Custom unknown exercise',sets:4}]}]}).weeklyVolume;
   assert.equal(result.unknownExercises,1);assert.equal(result.totalHardSets,4);assert.ok(Object.values(result.perMuscle).every(e=>e.total===0));
+});
+
+test('manual strength exercises count toward weekly volume and conditioning does not',()=>{
+  const plan={sessions:[{exercises:[{name:'Air Squat',sets:3},{name:'Jumping Jacks',sets:4}]}]};
+  for (const review of [calculateSavedWeeklySets,reviewSavedWorkout]) {
+    const {program,weeklyVolume}=review(plan);
+    assert.deepEqual(program.sessions[0].exercises.map(e=>e.exerciseId),['bodyweight-squat','jumping-jacks']);
+    assert.equal(weeklyVolume.totalHardSets,3);
+    assert.equal(weeklyVolume.perMuscle.quads.direct,3);
+    assert.equal(weeklyVolume.unknownExercises,0);
+  }
+  assert.ok(!EXERCISE_SETCREDITS['bodyweight-squat'] && !EXERCISE_SETCREDITS['jumping-jacks']);
 });

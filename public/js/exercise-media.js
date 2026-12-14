@@ -1,4 +1,4 @@
-import { exerciseImageUrl, exerciseImageResolutionDetails, fallbackExerciseImageUrl } from './exercise-image.js';
+import { exerciseImageUrl, exerciseImageResolutionDetails, fallbackExerciseImageUrl } from './exercise-image.js?v=20261213-basic-exercises-1';
 
 // Keyed by the existing resolved media slug, so canonical aliases share a
 // complete start/finish infographic. Add only reviewed, existing assets here.

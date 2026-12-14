@@ -1,6 +1,8 @@
 import { auth, db } from "./firebase-config.js";
-import { openSavedWorkout } from "./saved-workout-view.mjs?v=20261212-workout-share-1";
+import { openSavedWorkout } from "./saved-workout-view.mjs?v=20261213-basic-exercises-1";
 import { setupPlanSharing } from "./plan-sharing.js?v=20261212-workout-share-1";
+import { findExercise, setupExerciseAutocomplete } from "./exercise-autocomplete.js?v=20261213-basic-exercises-1";
+import { resolveSavedExerciseId } from "./saved-workout-volume.mjs?v=20261213-basic-exercises-1";
 import { normalizeSubscription } from "./subscription-plans.js";
 import { trackPageView } from "./analytics.js";
 import {
@@ -29,6 +31,10 @@ const plansStatus = document.querySelector("#plansStatus");
 const planCount = document.querySelector("#planCount");
 const currentLanguage = localStorage.getItem("ofek-ai-language") || "en";
 const isHebrew = currentLanguage === "he";
+const closeExerciseSuggestions = setupExerciseAutocomplete(plansGrid, {
+  inputSelector: ".editor-exercise-name",
+  label: isHebrew ? "הצעות לתרגילים" : "Exercise suggestions"
+});
 
 const ui = isHebrew
   ? {
@@ -208,10 +214,10 @@ function getExerciseRestSeconds(exercise = {}) {
 
 function renderExerciseRow(exercise = {}, index = 0) {
   return `
-    <div class="editor-exercise-row" data-exercise-index="${index}">
+    <div class="editor-exercise-row" ${index == null ? "" : `data-exercise-index="${index}"`}>
       <label>
         <span>${ui.exerciseName}</span>
-        <input class="editor-exercise-name" value="${escapeHtml(exercise.name || exercise.exercise || "")}" placeholder="${escapeHtml(ui.defaultExercise)}" />
+        <input class="editor-exercise-name" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="exerciseSuggest" autocomplete="off" autocapitalize="off" spellcheck="false" value="${escapeHtml(exercise.name || exercise.exerciseName || exercise.exercise || "")}" placeholder="${escapeHtml(ui.defaultExercise)}" />
       </label>
       <label>
         <span>${ui.sets}</span>
@@ -236,7 +242,7 @@ function renderSessionEditor(session = {}, sessionIndex = 0, selectedDay = sessi
     : [{ name: "", sets: 3, reps: "8-12", restSeconds: 90 }];
 
   return `
-    <section class="editor-session" data-session-index="${sessionIndex}">
+    <section class="editor-session" ${sessionIndex == null ? "" : `data-session-index="${sessionIndex}"`}>
       <div class="editor-session-head">
         <label>
           <span>${ui.sessionName}</span>
@@ -350,7 +356,8 @@ function attachPlanEventListeners() {
     button.dataset.bound = "true";
     button.addEventListener("click", () => {
       const list = button.closest(".editor-session").querySelector(".editor-exercise-list");
-      list.insertAdjacentHTML("beforeend", renderExerciseRow({ name: "", sets: 3, reps: "8-12", restSeconds: 90 }, list.children.length));
+      list.insertAdjacentHTML("beforeend", renderExerciseRow({ name: "", sets: 3, reps: "8-12", restSeconds: 90 }, null));
+      list.lastElementChild.querySelector(".editor-exercise-name").focus();
       attachEditorRowListeners(list);
     });
   });
@@ -361,7 +368,7 @@ function attachPlanEventListeners() {
     button.addEventListener("click", () => {
       const list = button.closest(".plan-editor-form").querySelector(".editor-session-list");
       const index = list.querySelectorAll(".editor-session").length;
-      list.insertAdjacentHTML("beforeend", renderSessionEditor({ name: `${ui.defaultSession} ${index + 1}`, exercises: [] }, index, index));
+      list.insertAdjacentHTML("beforeend", renderSessionEditor({ name: `${ui.defaultSession} ${index + 1}`, exercises: [] }, null, index));
       attachPlanEventListeners();
     });
   });
@@ -409,6 +416,7 @@ function attachEditorRowListeners(root) {
 }
 
 function renderPlans() {
+  closeExerciseSuggestions();
   planCount.textContent = String(workoutPlans.length);
   plansStatus.textContent = "";
   plansStatus.classList.remove("error");
@@ -563,19 +571,29 @@ async function activatePlan(planId, button) {
 function readEditedExercises(sessionElement, existingSession = {}) {
   const existingExercises = Array.isArray(existingSession.exercises) ? existingSession.exercises : [];
   return Array.from(sessionElement.querySelectorAll(".editor-exercise-row"))
-    .map((row, index) => {
-      const existingExercise = existingExercises[index] || {};
+    .map((row) => {
+      const existingExercise = existingExercises[row.dataset.exerciseIndex] || {};
       const name = row.querySelector(".editor-exercise-name").value.trim();
       if (!name) return null;
 
       const sets = Math.max(1, Math.min(20, Number(row.querySelector(".editor-exercise-sets").value) || Number(existingExercise.sets) || 3));
       const reps = existingExercise.reps || "8-12";
       const rir = row.querySelector(".editor-exercise-rir").value.trim() || "1-3";
-      const restSeconds = Math.max(0, Math.min(600, Number(row.querySelector(".editor-exercise-rest").value) || getExerciseRestSeconds(existingExercise)));
+      const rest = row.querySelector(".editor-exercise-rest").value;
+      const restSeconds = Math.max(0, Math.min(600, rest === "" ? getExerciseRestSeconds(existingExercise) : Number(rest)));
+      const previousName = existingExercise.name || existingExercise.exerciseName || existingExercise.exercise || "";
+      const changed = name !== previousName;
+      const match = changed ? findExercise(name) : null;
 
       return {
         ...existingExercise,
-        ...(name !== (existingExercise.name || existingExercise.exercise || "") ? { exerciseId: "", demoName: name, muscleGroup: "" } : {}),
+        ...(changed ? {
+          exerciseId: match ? resolveSavedExerciseId({ name: match.name }) : "",
+          exerciseName: name,
+          demoName: match?.name || name,
+          equipment: match?.equipment || "",
+          muscleGroup: match?.muscleGroup || ""
+        } : {}),
         name,
         exercise: name,
         sets,
@@ -604,7 +622,7 @@ async function saveEditedPlan(planId, form) {
   )));
 
   const sessions = sessionElements.map((sessionElement, index) => {
-    const existingSession = currentSessions[index] || {};
+    const existingSession = currentSessions[sessionElement.dataset.sessionIndex] || {};
     const name = sessionElement.querySelector(".editor-session-name").value.trim() || `${ui.defaultSession} ${index + 1}`;
 
     return {
