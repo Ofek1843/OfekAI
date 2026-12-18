@@ -329,7 +329,7 @@
           <button id="generate-button" type="submit" class="wizard-button wizard-button--generate hidden">Generate My Nutrition Plan</button>
         </div>
 
-        <p id="builder-status" class="builder-status" aria-live="polite"></p>
+        <div id="builder-status" class="builder-status" role="status" aria-live="polite" tabindex="-1"></div>
       </form>
     </section>
 
@@ -397,10 +397,15 @@
       }
     }, true);
 
+    form.addEventListener("nutrition-draft-restored", () => {
+      current = wizardSteps.length - 1;
+      render();
+    });
+
     // Sync visual goal cards → hidden select
     document.querySelectorAll('input[name="visualGoal"]').forEach(radio => {
       radio.addEventListener('change', () => {
-        if (goalSelect) goalSelect.value = radio.value;
+        if (goalSelect && radio.checked) goalSelect.value = radio.value;
         clearErr();
       });
     });

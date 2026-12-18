@@ -159,7 +159,8 @@ test("workout-builder.js: renders the Weekly Muscle Volume section for both init
   assert.match(source, /function renderProgram\(program, weeklyVolume, \{ scrollToTop = true \} = \{\}\)/);
   assert.match(source, /renderProgram\(data\.program, data\.weeklyVolume\)/, "the initial generation response must pass weeklyVolume through to rendering");
   assert.match(source, /id="weekly-volume-container"/);
-  assert.match(source, /volumeContainer\.innerHTML = `[\s\S]*?<summary>[\s\S]*?renderWeeklyVolumeSummary\(data\.weeklyVolume\)/, "reroll must preserve the disclosure heading and re-render the summary from the reroll response's OWN weeklyVolume");
+  assert.match(source, /<summary aria-controls="weekly-volume-focus-panel"/);
+  assert.match(source, /volumeContainer = resultElement\.querySelector\("#weekly-volume-focus-panel"\);[\s\S]*?volumeContainer\.innerHTML = renderWeeklyVolumeSummary\(data\.weeklyVolume\)/, "reroll must update the panel from the new response while keeping the disclosure");
   assert.match(source, /window\.currentWeeklyVolume = data\.weeklyVolume/);
 });
 

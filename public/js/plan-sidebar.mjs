@@ -6,6 +6,7 @@ export const planNavigation = [
   ['workouts', '/my-workout-plans.html', 'barbell'],
   ['meals', '/my-nutrition-plans.html', 'tools-kitchen-2'],
   ['diary', '/daily-nutrition.html', 'clipboard'],
+  ['bmr', '/metabolism.html', 'calculator'],
   ['exercises', '/exercise-library', 'player-play'],
   ['progress', '/progress.html', 'chart-bar'],
   ['results', '/results.html', 'chart-bar'],

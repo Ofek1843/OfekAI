@@ -32,3 +32,16 @@
 .guest-signup-button--secondary:hover { background: #e4f1ff; }
 
 body.daily-nutrition-route .guest-signup-prompt { grid-column: 1 / -1; }
+.saved-plans-link {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  background: #eaf4ff;
+  border: 1px solid #7ba7cf;
+  color: #084880;
+  border-radius: 10px;
+  font-weight: 700;
+  text-decoration: underline;
+}

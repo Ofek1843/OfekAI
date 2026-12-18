@@ -13,7 +13,7 @@
   const COPY = {
     en: {
       title: "Optional website analytics",
-      description: "Help us understand visits and improve FuelPhysique with Google Analytics. It stays off unless you accept.",
+      description: "Allow FuelPhysique and Google Analytics to measure visits and feature use? Optional analytics stays off unless you agree.",
       accept: "Accept analytics",
       decline: "Decline",
       privacy: "Privacy policy",
@@ -24,7 +24,7 @@
     },
     he: {
       title: "ניתוח שימוש אופציונלי באתר",
-      description: "אפשר לעזור לנו להבין ביקורים ולשפר את FuelPhysique באמצעות Google Analytics. המדידה כבויה עד לאישור שלך.",
+      description: "לאפשר ל־FuelPhysique ול־Google Analytics למדוד ביקורים ושימוש בתכונות האתר? המדידה כבויה עד לאישור שלך.",
       accept: "אישור מדידה",
       decline: "לא עכשיו",
       privacy: "מדיניות פרטיות",
@@ -97,6 +97,16 @@
   }
 
   let bannerObserver;
+  window.fpAnalyticsConsent = choice;
+  window.addEventListener("storage", event => {
+    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    if (event.newValue === "granted") {
+      if (choice !== "granted") setChoice("granted");
+    } else if (choice === "granted") {
+      setChoice("denied");
+    }
+  });
+
   function setChoice(nextChoice) {
     choice = nextChoice;
     window.fpAnalyticsConsent = nextChoice;
@@ -104,6 +114,13 @@
     document.getElementById("fp-analytics-consent")?.remove();
     bannerObserver?.disconnect();
     document.documentElement.style.removeProperty("--fp-consent-height");
+    if (nextChoice !== "granted") {
+      try {
+        for (const key of ["fp_seo_feature_session_v1", "fp_campaign_attribution_session_v1", "fp_signup_start_session_v1"]) {
+          window.sessionStorage.removeItem(key);
+        }
+      } catch { /* Storage is optional. */ }
+    }
     if (nextChoice === "granted") {
       startAnalytics();
     } else if (tagLoaded) {
@@ -115,8 +132,8 @@
     renderSettings();
   }
 
-  function renderBanner() {
-    if (choice || document.getElementById("fp-analytics-consent")) return;
+  function renderBanner(reconsider = false) {
+    if ((!reconsider && choice) || document.getElementById("fp-analytics-consent")) return;
     const copy = language();
     const aside = document.createElement("aside");
     aside.id = "fp-analytics-consent";
@@ -169,8 +186,7 @@
     button.type = "button";
     button.textContent = copy.change;
     button.addEventListener("click", () => {
-      choice = null;
-      renderBanner();
+      renderBanner(true);
     });
     controls.append(heading, status, button);
   }

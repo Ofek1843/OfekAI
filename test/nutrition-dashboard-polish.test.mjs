@@ -64,7 +64,8 @@ test('saved dishes are large and uncropped; builder navigation and Share have co
   const simpleUx = source('../public/js/simple-ux.js');
   assert.match(modalCss, /height: clamp\(260px, 42vw, 460px\)/);
   assert.match(modalCss, /object-fit: contain/);
-  assert.match(simpleUx, /if \(workoutForm \|\| document\.querySelector\('\.daily-nutrition-route'\)\)/);
+  assert.match(simpleUx, /if \(workoutForm\) \{[\s\S]*?simple-tool-nav/);
+  assert.match(source('../public/daily-nutrition.html'), /class="daily-context-links"[\s\S]*?href="\/my-nutrition-plans.html"/);
   assert.match(routeCss, /\.builder-navigation a:first-child \{[\s\S]*?background: #0866bd !important/);
   assert.match(routeCss, /\.share-program-button \{[\s\S]*?color: #07559f !important/);
 });

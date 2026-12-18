@@ -28,7 +28,7 @@ test("Deep Ocean restores the atmospheric canvas without replacing scene archite
   assert.match(css, /\.fp-v45-deep-ocean\.fp-route-index \.journey-card--training/);
   assert.match(css, /\.fp-v45-deep-ocean\.fp-route-dashboard \.capability-card--nutrition/);
   assert.match(css, /html\[data-theme="light"\] body\.fp-v45-deep-ocean/);
-  assert.match(landing, /class="v45-accent-phrase"/);
+  assert.match(landing, /<h1 id="landingHeroTitle">[\s\S]*?Your workout and meal plans/);
   assert.doesNotMatch(css, /animation:[^;]*\binfinite\b/i);
 });
 

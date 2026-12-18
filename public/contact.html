@@ -10,17 +10,24 @@
 <div class="contact-field"><label for="ce">Email address</label><input id="ce" type="email" placeholder="you@example.com"></div>
 <div class="contact-field"><label for="cs">Subject</label><select id="cs"><option value="">Select a topic...</option><option>General question</option><option>Billing or subscription</option><option>Refund request</option><option>Technical issue / bug</option><option>Feature request</option><option>Account deletion</option><option>Other</option></select></div>
 <div class="contact-field"><label for="cm">Message</label><textarea id="cm" rows="6" placeholder="Describe your question or issue in detail..."></textarea></div>
-<button class="contact-submit" id="csbtn" type="button">Send message</button>
-<p id="cres" style="color:#59ad78;font-weight:700;display:none;text-align:center">Message opened in your email app. We will be in touch shortly.</p>
+<button class="contact-submit" id="csbtn" type="button">Open email draft</button>
+<p id="cres" role="status" hidden>Send the draft in your email app to complete your request. If no app opened, email fuelphysiquesupport@gmail.com directly.</p>
 </div></div>
 <div class="legal-section"><h2>Before you write</h2><p>Many common questions are answered in our <a href="/faq.html">FAQ</a>. You may also find answers in:<br><a href="/terms.html">Terms of Service</a> &middot; <a href="/privacy.html">Privacy Policy</a> &middot; <a href="/subscription-policy.html">Subscription Policy</a> &middot; <a href="/refund-policy.html">Refund Policy</a></p></div></div><footer class="site-footer"><div class="site-footer-inner"><div><div class="site-footer-brand">FuelPhysique</div><p class="site-footer-tagline">Train smarter. Eat better. Track everything.</p><p class="site-footer-copy">&#169; 2026 FuelPhysique. All rights reserved.</p></div><div class="site-footer-links"><a href="/faq.html">FAQ</a><a href="/contact.html">Contact</a><a href="/terms.html">Terms of Service</a><a href="/privacy.html">Privacy Policy</a><a href="/subscription-policy.html">Subscription Policy</a><a href="/refund-policy.html">Refund Policy</a></div></div></footer><script>
 document.getElementById("csbtn").addEventListener("click",function(){
   var n=document.getElementById("cn").value.trim(),e=document.getElementById("ce").value.trim(),m=document.getElementById("cm").value.trim();
-  if(!n||!e||!m){alert("Please fill in your name, email, and message.");return;}
+  var feedback=document.getElementById("cres");
+  feedback.hidden=true;
+  for (const id of ["cn","ce","cm"]) {
+    const field=document.getElementById(id);
+    field.required=true;
+    field.setCustomValidity(field.value.trim() ? "" : document.documentElement.lang==="he" ? "נא למלא שדה זה." : "Please fill in this field.");
+    if(!field.reportValidity())return;
+  }
   var s=document.getElementById("cs").value||"Contact from FuelPhysique";
   var b=encodeURIComponent("Name: "+n+"\nEmail: "+e+"\n\n"+m);
   window.location.href="mailto:fuelphysiquesupport@gmail.com?subject="+encodeURIComponent(s)+"&body="+b;
-  document.getElementById("cres").style.display="block";
+  feedback.hidden=false;
 });
 </script><script type="module" src="/js/legal-i18n.js"></script></body></html>
 

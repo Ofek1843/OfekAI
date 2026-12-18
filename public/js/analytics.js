@@ -47,7 +47,7 @@ const SEO_STORAGE_KEY = "fp_seo_feature_session_v1";
 const SEO_FUNNEL_EVENTS = new Set(["seo_landing_view", "seo_cta_click", "signup_started", "workout_generated", "nutrition_generated"]);
 const ACTIVATION_FUNNEL_EVENTS = new Set(["landing_page_view", "builder_open", "builder_form_started", "builder_form_completed", "builder_auth_required", "generate_clicked", "signup_handoff", "builder_validation_error", "generation_failed", "plan_saved"]);
 const BUILDER_VALUES = new Set(["workout", "nutrition"]);
-const FAILURE_REASONS = new Set(["request_rejected", "rate_limited", "server_error", "network_or_timeout", "empty_result"]);
+const FAILURE_REASONS = new Set(["auth_required", "invalid_plan", "display_error", "request_rejected", "rate_limited", "server_error", "network_or_timeout", "empty_result"]);
 const signupStartsSent = new Set();
 const SIGNUP_START_STORAGE_KEY = "fp_signup_start_session_v1";
 const SIGNUP_START_TTL_MS = 30 * 60 * 1000;
@@ -142,7 +142,7 @@ function sendGaEvent(name, properties) {
     currentLandingView = { name, properties, path: window.location.pathname };
     if (sentLandingViews.has(key)) return;
   }
-  if (window.fpAnalyticsConsent === "denied") return;
+  if (window.fpAnalyticsConsent !== "granted") return;
   if (typeof window.gtag !== "function") return;
   try {
     window.gtag("event", name, properties);
@@ -164,6 +164,15 @@ export function trackEvent(name, properties = {}) {
   if (typeof window === "undefined") return;
   const eventName = cleanText(name, 40);
   if (!ALLOWED_EVENTS.has(eventName)) return;
+  // No storage, attribution or transport before consent. A late opt-in may
+  // measure only the current landing page, never earlier interactions.
+  if (window.fpAnalyticsConsent !== "granted") {
+    if (window.fpAnalyticsConsent !== "denied" && ["seo_landing_view", "landing_page_view"].includes(eventName)) {
+      const feature = properties?.feature;
+      sendGaEvent(eventName, SEO_FEATURES.has(feature) ? {feature} : {});
+    }
+    return;
+  }
   let eventProperties = { ...(properties || {}) };
   // Feature events use a fixed schema even for our first-party endpoint.
   // Future callers must not accidentally attach food, health or identity data.
@@ -280,6 +289,8 @@ export function trackEvent(name, properties = {}) {
 }
 
 export function generationFailureCategory(status = 0) {
+  if (status === 401 || status === 403) return "auth_required";
+  if (status === 422) return "invalid_plan";
   if (status === 429) return "rate_limited";
   if (status >= 400 && status < 500) return "request_rejected";
   if (status >= 500) return "server_error";

@@ -204,3 +204,18 @@ button, input, select, textarea { font: inherit; }
 [dir="rtl"] .faq-item summary::after { margin-left: 0; margin-right: auto; }
 [dir="rtl"] .contact-email-card { flex-direction: row-reverse; text-align: right; }
 [dir="rtl"] body { font-family: "Heebo", Inter, system-ui, sans-serif; }
+/* Allow longer navigation labels and email addresses to reflow at phone widths. */
+.legal-nav, .legal-nav .legal-nav-links { flex-wrap: wrap; min-width: 0; }
+.legal-nav .legal-nav-links { row-gap: 8px; }
+.contact-email-text, .contact-field, .legal-section, .site-footer-links {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.contact-field input, .contact-field select, .contact-field textarea { max-width: 100%; min-width: 0; }
+@media (max-width: 640px) {
+  body .legal-nav { flex-direction: column; gap: 12px; align-items: start; }
+  body .legal-nav .legal-nav-links { flex-direction: row; width: 100%; justify-content: start; }
+  body .legal-nav .legal-nav-links a { font-size: 14px; padding-block: 4px; }
+  .contact-grid { grid-template-columns: minmax(0, 1fr); }
+  .contact-email-card { flex-wrap: wrap; }
+}

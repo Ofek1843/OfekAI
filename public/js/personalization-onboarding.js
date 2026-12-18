@@ -10,6 +10,9 @@ function refresh() {
   let uid = accountPreferenceUserId();
   if (dialog && uid !== owner) { dialog.close(); dialog.remove(); dialog = null; }
   if (dialog || uid === completedLocally || !pending(uid)) return;
+  // Finish the requested tool or plan first. Keep the account's pending
+  // preference until dashboard entry, without inferring it from form fields.
+  if (location.pathname !== "/dashboard.html") return;
   owner = uid;
   if (!document.querySelector('link[data-onboarding-style]')) {
     const link = document.createElement('link'); link.rel = 'stylesheet';
@@ -20,7 +23,7 @@ function refresh() {
   dialog = document.createElement('dialog'); dialog.className = 'personalization-onboarding';
   dialog.dir = he ? 'rtl' : 'ltr'; dialog.setAttribute('aria-labelledby', 'personalizationTitle');
   dialog.innerHTML = `<form><p class="onboarding-brand">FUELPHYSIQUE</p>
-    <h2 id="personalizationTitle">${he ? 'כדי שנתחיל, מהו המגדר שלך?' : 'To get started, what is your gender?'}</h2>
+    <h2 id="personalizationTitle">${he ? 'איזו תצוגה מועדפת עליך?' : 'Which view do you prefer?'}</h2>
     <p>${he ? 'נתאים לך את התמונות ואת הפנייה באתר. אפשר לשנות זאת בהגדרות בכל עת.' : 'We’ll personalize your visuals and how we address you. You can change this in Settings anytime.'}</p>
     <fieldset><legend class="onboarding-sr-only">${he ? 'בחירת מגדר' : 'Gender selection'}</legend>
     <div class="onboarding-options">${[['male',he?'גבר':'Male'],['female',he?'אישה':'Female']].map(([value,label])=>`

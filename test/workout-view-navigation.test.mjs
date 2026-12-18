@@ -20,14 +20,14 @@ test('Back Extension never resolves to Good Morning, including legacy saved ids'
     const plan={sessions:[{exercises:[exercise]}]};
     assert.equal(calculateSavedWeeklySets(plan).program.sessions[0].exercises[0].exerciseId,'back-extension');
     assert.equal(reviewSavedWorkout(plan).program.sessions[0].exercises[0].exerciseId,'back-extension');
-    assert.equal(sandbox.resolve(exercise),'/images/exercises/back-extension.png');
+    assert.equal(sandbox.resolve(exercise),'/images/exercises/back-extension.png?v=20261018-guides-6');
   }
-  assert.equal(sandbox.resolve({name:'Good Morning',exerciseId:'good-morning'}),'/images/exercises/good-morning.png');
+  assert.equal(sandbox.resolve({name:'Good Morning',exerciseId:'good-morning'}),'/images/exercises/good-morning.png?v=20261018-guides-6');
 });
 test('incline machine chest press and basic sit-ups resolve and count in manual plans',()=>{
   for(const [name,id,muscle] of [['Incline Chest Press Machine','incline-chest-press-machine','chest'],['Incline Chest Press','incline-chest-press-machine','chest'],['Sit-ups','sit-up','core'],['Sit Up','sit-up','core']]){
     assert.equal(canonicalizeExerciseId(name),id);
-    assert.equal(sandbox.resolve({name}),'/images/exercises/'+id+'.png');
+    assert.equal(sandbox.resolve({name}),'/images/exercises/'+id+'.png?v=20261018-guides-6');
     const plan={sessions:[{exercises:[{name,sets:4}]}]};
     assert.equal(calculateSavedWeeklySets(plan).weeklyVolume.perMuscle[muscle].direct,4);
     assert.equal(reviewSavedWorkout(plan).weeklyVolume.perMuscle[muscle].direct,4);

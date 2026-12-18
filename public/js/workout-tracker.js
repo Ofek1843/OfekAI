@@ -645,7 +645,7 @@ function renderExercise(exercise, index) {
       <figure class="exercise-guide">
         <button class="exercise-guide-preview" type="button" data-exercise-preview data-exercise-name="${esc(name)}" aria-label="${esc((he ? 'הגדלת ההמחשה: ' : 'Enlarge demonstration: ') + name)}"><img src="${esc(resolveExerciseMedia(exercise, demonstrationModel(savedPlan?.plan?.demonstrationModel)).url)}" alt="${esc(name)}" loading="lazy"><span class="exercise-image-expand" aria-hidden="true">↗</span></button>
         <figcaption><strong>${he ? 'המחשת התרגיל' : 'Exercise demonstration'}</strong><span>${he ? 'לחצו על התמונה לתצוגה גדולה' : 'Select the image for a closer look'}</span></figcaption>
-        <div class="exercise-guide-prescription"><span>${he ? 'מנוחה בין סטים' : 'Rest between sets'}<strong><bdi>${esc(exercise.restSeconds || 0)}</bdi> ${he ? 'שניות' : 'sec'}</strong></span><span>RIR<strong><bdi>${esc(exercise.rir ?? '1–3')}</bdi></strong></span></div>
+        <div class="exercise-guide-prescription"><span>${he ? 'מנוחה בין סטים' : 'Rest between sets'}<strong><bdi>${esc(exercise.restSeconds || 0)}</bdi> ${he ? 'שניות' : 'sec'}</strong></span><span class="exercise-effort-guidance">${he ? "מאמץ" : "Effort"} (RIR)<strong><bdi>${esc(exercise.rir ?? '1–3')}</bdi></strong></span></div>
       </figure>
       <div class="exercise-entry">
       <div class="exercise-entry-heading"><div><h4>${he ? 'הסטים שלך' : 'Your sets'}</h4><p>${he ? 'מזינים נתונים ומסמנים בסיום כל סט' : 'Enter your numbers and check off each set'}</p></div>

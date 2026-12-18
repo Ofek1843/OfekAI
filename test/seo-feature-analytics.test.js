@@ -12,6 +12,7 @@ const analytics = fs.readFileSync(path.join(root, "public/js/analytics.js"), "ut
 function context({ consent = false, memory = new Map(), blockedStorage = false, referrer = "", beaconAccepted = true } = {}) {
   const gtag = [], beacons = [], fetches = [];
   const window = {
+    fpAnalyticsConsent: consent ? "granted" : "denied",
     location: { pathname: "/features/meal-plan-generator", search: "" },
     sessionStorage: {
       getItem(key) { if (blockedStorage) throw new Error("blocked"); return memory.get(key) || null; },
@@ -64,7 +65,7 @@ test("signup start is counted once across the landing-to-auth navigation", () =>
 });
 
 test("feature telemetry strips private fields and referrer queries before the first-party endpoint", async () => {
-  const page = context({ referrer: "https://example.test/path?email=private@example.test" });
+  const page = context({ consent: true, referrer: "https://example.test/path?email=private@example.test" });
   vm.runInContext('trackEvent("nutrition_generated", {food:"personal meal", calories:700, email:"private@example.test"});', page.scope);
   const payload = JSON.parse(await page.beacons[0].body.text());
   assert.equal(payload.referrer, "https://example.test");
@@ -78,7 +79,7 @@ test("feature telemetry strips private fields and referrer queries before the fi
 });
 
 test("a rejected analytics beacon falls back to fetch instead of dropping the event", () => {
-  const page = context({ beaconAccepted: false });
+  const page = context({ consent: true, beaconAccepted: false });
   vm.runInContext('trackEvent("seo_cta_click", {feature:"nutrition-tracker", placement:"hero"});', page.scope);
   assert.equal(page.beacons.length, 1);
   assert.equal(page.fetches.length, 1);
@@ -89,7 +90,8 @@ test("no consent, blocked storage, expired and forged attribution do not leak to
   const refused = context({ blockedStorage: true });
   vm.runInContext('trackEvent("seo_cta_click",{feature:"meal-plan-generator",placement:"hero"});', refused.scope);
   assert.equal(refused.gtag.length, 0);
-  assert.equal(refused.beacons.length, 1);
+  assert.equal(refused.beacons.length, 0);
+  assert.equal(refused.fetches.length, 0);
   for (const saved of [
     { feature: "private@example.test", capturedAt: Date.now() },
     { feature: "nutrition-tracker", capturedAt: Date.now() - 25 * 60 * 60 * 1000 }
@@ -117,7 +119,7 @@ test("server accepts new events and meal success instrumentation has one call af
   }
   const source = fs.readFileSync(path.join(root, "public/js/nutrition-builder.js"), "utf8");
   assert.equal((source.match(/trackEvent\("nutrition_generated"/g) || []).length, 1);
-  assert.match(source, /if \(data\.plan\) \{[\s\S]*?renderNutritionPlan\(data\.plan\);\s*trackEvent\("nutrition_generated"/);
+  assert.match(source, /if \(data\?\.plan\) \{[\s\S]*?renderNutritionPlan\(data\.plan\);\s*trackEvent\("nutrition_generated"/);
 });
 
 test("activation stages use the existing consent-controlled GA tag and keep UTM through guest signup", async () => {
@@ -167,14 +169,14 @@ test("failure events are enum-only, consent-gated for GA, and rejected without a
   const denied = context();
   vm.runInContext('trackEvent("plan_saved", { type: "nutrition" });', denied.scope);
   assert.equal(denied.gtag.length, 0);
-  assert.equal(denied.beacons.length, 1);
+  assert.equal(denied.beacons.length, 0);
   assert.equal(sanitizeAnalyticsPayload({ event: "generation_failed", properties: { builder: "other" } }), null);
-  assert.deepEqual([0, 400, 429, 503].map(status => vm.runInContext(`generationFailureCategory(${status})`, page.scope)),
-    ["network_or_timeout", "request_rejected", "rate_limited", "server_error"]);
+  assert.deepEqual([0, 400, 401, 403, 422, 429, 503].map(status => vm.runInContext(`generationFailureCategory(${status})`, page.scope)),
+    ["network_or_timeout", "request_rejected", "auth_required", "auth_required", "invalid_plan", "rate_limited", "server_error"]);
 });
 
 test("legacy shopping-list and referral events do not carry meal names or raw UTM values", async () => {
-  const page = context();
+  const page = context({consent:true});
   page.scope.window.location.search = "?utm_source=Meta&utm_campaign=Launch26";
   vm.runInContext(`
     trackEvent("nutrition_shopping_list", { plan: "private meal plan" });
@@ -190,7 +192,7 @@ test("legacy shopping-list and referral events do not carry meal names or raw UT
       campaign_source: "meta", campaign_name: "launch26"
     });
   }
-  const personalCampaign = context();
+  const personalCampaign = context({consent:true});
   personalCampaign.scope.window.location.search = "?utm_campaign=private%40example.test";
   vm.runInContext('trackEvent("landing_page_view");', personalCampaign.scope);
   const personalPayload = JSON.parse(await personalCampaign.beacons[0].body.text());

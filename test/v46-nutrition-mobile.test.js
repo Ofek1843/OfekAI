@@ -17,7 +17,8 @@ function wizard(he = false) {
   const html = read("public/nutrition-builder.html");
   const form=get('#nutrition-builder-form');form.querySelector=()=>null;
   const script = html.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
-  vm.runInNewContext(script, {
+  vm.runInNewContext(script.replace("import { trackEvent } from './js/analytics.js';", ""), {
+    trackEvent() {},
     window: {FuelSimpleUI:{copy:key=>({back:he?'חזרה':'Back',next:he?'המשך':'Continue',createNutrition:he?'יצירת תפריט':'Create my meal plan'})[key]}},
     localStorage: { getItem: () => he ? "he" : "en" },
     document: { querySelector: get, querySelectorAll: s => s === ".wizard-step" ? steps : [] }
@@ -70,7 +71,7 @@ test("optional daily data failure still loads the mandatory saved day without an
   const state = {};
   let loaded = false, warning = "";
   await vm.runInNewContext(init + "\ninit({uid:'test'})", {
-    state, db: {}, language: "en", bindEvents() {}, console, window:{addEventListener(){}},withDeadline:p=>p,
+    state, $: () => null, URLSearchParams, location:{search:""}, db: {}, language: "en", bindEvents() {}, console, window:{addEventListener(){}},withDeadline:p=>p,
     loadTargets: async () => { throw Error("unavailable"); },
     loadCustomFoods: async () => [], loadSavedCombinations: async () => [],
     loadDate: async () => { loaded = true; },

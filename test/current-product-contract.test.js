@@ -5,7 +5,7 @@ test('current cache generation precaches all shipped recovery modules with real 
   const match=source.match(/const urlsToCache = (\[[\s\S]*?\]);/);assert.ok(match);
   const urls=vm.runInNewContext(match[1]);assert.equal(new Set(urls).size,urls.length,'duplicate cache keys');
   for(const url of urls)assert.ok(fs.existsSync(path.join(__dirname,'../public',url.split('?')[0])),url);
-  for(const asset of ['/js/daily-nutrition-recovery.mjs','/js/dashboard-load.mjs','/js/saved-nutrition-view.mjs','/css/saved-nutrition-view.css','/js/food-reference-data.mjs','/js/health-screening.mjs','/js/nutrition-selection.mjs','/js/equipment-i18n.mjs','/js/dashboard-editorial-view.mjs?v=20261015-plan-tabs-1'])assert.ok(urls.includes(asset),asset);
+  for(const asset of ['/js/daily-nutrition-recovery.mjs','/js/dashboard-load.mjs','/js/saved-nutrition-view.mjs','/css/saved-nutrition-view.css','/js/food-reference-data.mjs','/js/health-screening.mjs','/js/nutrition-selection.mjs','/js/equipment-i18n.mjs','/js/dashboard-editorial-view.mjs?v=20261213-basic-exercises-1'])assert.ok(urls.includes(asset),asset);
   assert.doesNotMatch(source,/'\/api\/[^']+'/);
 });
 test('editorial mobile menu has a real controls relationship and Escape resets its state',async()=>{

@@ -302,6 +302,26 @@
         font-size: 32px;
       }
     }
+
+    .registration-privacy, #embeddedHint {
+      color: #354961;
+      font-size: .9rem;
+      line-height: 1.55;
+      margin: .65rem 0 1rem;
+      text-align: start;
+    }
+    #embeddedHint { padding: 12px; background: #eef6ff; border-radius: 10px; }
+    .auth-container .terms-consent a, .registration-privacy a { text-decoration: underline; }
+    .auth-container input[type="email"] { direction:ltr; text-align:left; }
+    .auth-container .terms-consent { align-items: flex-start; gap: 10px; }
+    .auth-container .terms-consent input { flex-shrink: 0; }
+    .auth-container { padding-bottom: calc(var(--fp-consent-height, 0px) + 20px); }
+    body:has(#authForm) .site-feedback-widget {
+      position: static !important;
+      margin: 0 auto 16px;
+      width: fit-content;
+    }
+    body:has(#authForm) { flex-direction: column; }
   </style>
   <link rel="stylesheet" href="/css/redesign-v1.css?v=20261019-paper-contrast-2">
   <link rel="stylesheet" href="/css/auth-refresh.css?v=20261030-blue-2">
@@ -365,6 +385,7 @@
         <div class="auth-separator" id="authSeparator" aria-hidden="true">or</div>
       </div>
 
+      <p id="embeddedHint" role="note" hidden></p>
       <form id="authForm">
         <div
           id="nameGroup"
@@ -385,10 +406,6 @@
           />
         </div>
 
-        <label id="termsGroup" class="terms-consent hidden">
-          <input id="termsAccepted" type="checkbox">
-          <span>I have read and agree to the <a href="/terms.html" target="_blank">Terms, Health Disclaimer and Privacy Notice</a>. If I am under 18, my parent or legal guardian has approved my use of FuelPhysique.</span>
-        </label>
 
         <div class="form-group">
           <label for="email">
@@ -430,6 +447,11 @@
           <span>Remember me on this device</span>
         </label>
 
+        <label id="termsGroup" class="terms-consent hidden">
+          <input id="termsAccepted" type="checkbox">
+          <span id="signupConsent">I have read and agree to the <a href="/terms.html" target="_blank">Terms, Health Disclaimer and Privacy Notice</a>. If I am under 18, my parent or legal guardian has approved my use of FuelPhysique.</span>
+        </label>
+        <p class="registration-privacy" id="signupNotice" hidden></p>
         <button
           id="submitButton"
           class="submit-button"
@@ -474,6 +496,7 @@
           Cancel
         </button>
 
+        <p class="registration-privacy" id="gateNotice"></p>
         <div id="termsGateMessage" class="message" role="status" aria-live="polite"></div>
       </section>
 

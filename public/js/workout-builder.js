@@ -988,7 +988,7 @@ form.addEventListener("submit", async (event) => {
     });
 
     failureReason = response.ok ? "empty_result" : generationFailureCategory(response.status);
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
       const mappedMessage = builderErrorMessage({
@@ -1008,13 +1008,14 @@ form.addEventListener("submit", async (event) => {
       // The API already returns validation "details" in the active
       // language (server.js translates them for language:"he" requests)
       // — surface them instead of only the generic top-level message.
+      error.reviewStep = data.code === "CHECK_EQUIPMENT" ? "equipment" : data.code === "CHECK_SCHEDULE" ? "schedule" : null;
       error.details = Array.isArray(data.details) ? data.details : [];
       throw error;
     }
 
     setStatus("");
 
-if (data.program) {
+if (data?.program && Array.isArray(data.program.sessions) && data.program.sessions.length) {
   data.program.recipientGender = document.querySelector('#gender')?.value || 'default';
   data.program.demonstrationModel = demonstrationModel(document.querySelector('#gender')?.value || 'default');
   const sessionCount = Array.isArray(data.program.sessions)
@@ -1042,11 +1043,11 @@ if (data.program) {
 
   window.currentWeeklyVolume = data.weeklyVolume || null;
 
+  failureReason = "display_error";
+  renderProgram(data.program, data.weeklyVolume);
   trackEvent("workout_generated", {
     source: "ai_workout_builder"
   });
-
-  renderProgram(data.program, data.weeklyVolume);
   window.fpFeedback?.revealResult(resultElement);
   if (resumedGuestDraft) { clearGuestDraft("workout"); resumedGuestDraft = false; }
   return;
@@ -1055,17 +1056,37 @@ if (data.program) {
     setStatus(isHebrew ? "לא התקבלה תוכנית. התשובות שלך נשמרו בטופס; אפשר לנסות שוב." : "No plan was returned. Your answers are still here; please try again.", true);
   } catch (error) {
     trackEvent("generation_failed", { builder: "workout", reason: failureReason });
-    console.error(
-      "Workout builder request failed:",
-      error
-    );
+    console.error("Workout builder request failed:", failureReason);
+    if (failureReason === "network_or_timeout" || failureReason === "display_error" || failureReason === "empty_result") {
+      const message = failureReason === "network_or_timeout"
+        ? (isHebrew ? "לא הצלחנו להתחבר. בדקו את החיבור ונסו שוב." : "Could not connect. Check your connection and try again.")
+        : (isHebrew ? "לא הצלחנו להציג את התוכנית. נסו שוב." : "Could not display your plan. Please try again.");
+      setStatus(message + (isHebrew ? " התשובות עדיין בטופס." : " Your answers are still in the form."), true);
+      return;
+    }
 
     const detailLines = Array.isArray(error.details) && error.details.length > 0
       ? error.details.map((detail) => `• ${detail}`).join("\n")
       : "";
     setStatus(detailLines ? `${error.message}\n${detailLines}` : error.message, true);
+    const reviewIndex = wizardSteps.findIndex(step => step.dataset.wizardStep.split(",").includes(error.reviewStep));
+    if (reviewIndex >= 0) {
+      const review = document.createElement("button");
+      review.type = "button";
+      review.className = "guest-signup-button";
+      review.textContent = error.reviewStep === "equipment"
+        ? (isHebrew ? "בדיקת הציוד" : "Review equipment")
+        : (isHebrew ? "בדיקת לוח האימונים" : "Review schedule");
+      review.addEventListener("click", () => {
+        setStatus("");
+        wizardStepIndex = reviewIndex;
+        renderWizardStep(true);
+      });
+      statusElement.append(document.createElement("br"), review);
+    }
   } finally {
     setLoading(false);
+    if (statusElement.classList.contains("error")) revealWorkoutControl(statusElement);
   }
 });
 function setLoading(isLoading) {
@@ -1844,6 +1865,13 @@ function renderProgram(program, weeklyVolume, { scrollToTop = true } = {}) {
     </section>
   `;
 
+  // Bind the same bounded fallback as replacements without loading hidden days.
+  const model = demonstrationModel(program.demonstrationModel || document.querySelector('#gender')?.value);
+  resultElement.querySelectorAll(".exercise-card[data-session][data-exercise]").forEach(card => {
+    const exercise = sessions[Number(card.dataset.session)]?.exercises?.[Number(card.dataset.exercise)];
+    if (exercise) setExerciseMedia(card.querySelector('.exercise-card-image'), exercise, model, undefined, { load: false });
+  });
+
   const activateDay = (dayIndex, { updateUrl = true, focus = false } = {}) => {
     const safeIndex = Math.max(0, Math.min(sessions.length - 1, Number(dayIndex) || 0));
     activeDayIndex = safeIndex;
@@ -1876,7 +1904,7 @@ function renderProgram(program, weeklyVolume, { scrollToTop = true } = {}) {
       day.hidden = volumeDisclosure.open || Number(day.dataset.programDay) !== activeDayIndex;
     });
     volumeFocusPanel.innerHTML = volumeDisclosure.open
-      ? renderWeeklyVolumeSummary(window.currentWeeklyVolume || weeklyVolume)
+      ? renderWeeklyVolumeSummary(window.currentWeeklyVolume)
       : volumeFocusPanel.innerHTML;
     bindVolumeAdjusters(resultElement);
   };
@@ -1920,6 +1948,12 @@ function renderProgram(program, weeklyVolume, { scrollToTop = true } = {}) {
           ? "תוכנית האימון נשמרה בהצלחה."
           : "Workout plan saved successfully."
       );
+      saveWorkoutButton.dataset.saved = "true";
+      const savedPlans = document.createElement("a");
+      savedPlans.href = "/my-workout-plans.html";
+      savedPlans.textContent = isHebrew ? "לתוכניות שלי" : "View my workouts";
+      savedPlans.className = "saved-plans-link";
+      saveWorkoutButton.after(savedPlans);
       window.fpV47Success?.(saveWorkoutButton);
     } catch (error) {
       console.error("Could not save workout plan:", error);
@@ -2068,9 +2102,16 @@ try {
   const volumeContainer = resultElement.querySelector("#weekly-volume-focus-panel");
   if (volumeContainer) {
     volumeContainer.innerHTML = renderWeeklyVolumeSummary(data.weeklyVolume);
+    bindVolumeAdjusters(volumeContainer);
   }
   }
 
+  if (saveWorkoutButton?.dataset.saved === "true") {
+    delete saveWorkoutButton.dataset.saved;
+    saveWorkoutButton.disabled = false;
+    saveWorkoutButton.textContent = isHebrew ? "שמירת עותק מעודכן" : "Save updated copy";
+    resultElement.querySelector(".saved-plans-link")?.remove();
+  }
   setStatus(isHebrew ? "התרגיל הוחלף." : "Exercise replaced.");
 } catch (error) {
   console.error("Could not replace exercise:", error);

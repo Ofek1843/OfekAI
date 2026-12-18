@@ -57,7 +57,7 @@ test("daily and saved nutrition Hebrew copy is readable and no longer mojibake",
   assert.match(plansClient, /const earlyAccessLabel = document\.querySelector\("#earlyAccessLabel"\)/);
   assert.match(plansClient, /if \(earlyAccessLabel\) earlyAccessLabel\.textContent = ui\.earlyAccessLabel/);
   assert.match(plansClient, /if \(isHebrew && earlyAccessNote\) earlyAccessNote\.innerHTML/);
-  for (const copy of ["תוכנית תזונה", "רשימת קניות", "מוצרים מתוך", "הועתק ללוח", "העתקת הרשימה"]) assert.ok(nutritionClient.includes(copy), copy);
+  for (const copy of ["תוכנית תזונה", "רשימת קניות", "מוצרים מתוך", "הועתק ללוח", "העתקת הרשימה"]) assert.ok((nutritionClient + read("public", "js", "shopping-list.mjs")).includes(copy), copy);
   assert.doesNotMatch(plansClient, /׳×|׳|׳¨|׳©/);
   assert.doesNotMatch(nutritionClient, /׳×|׳|׳¨|׳©/);
 });

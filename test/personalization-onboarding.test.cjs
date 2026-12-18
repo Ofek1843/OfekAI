@@ -1,11 +1,11 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const {parseHTML}=require('linkedom');
-function fixture({pending=true,user='new-user',saved=true,hanging=false}={}){
+function fixture({pathname='/dashboard.html',pending=true,user='new-user',saved=true,hanging=false}={}){
  const {document,Event}=parseHTML('<html lang="he"><head></head><body><main></main></body></html>');
  const memory=new Map(pending?[['fp_personalization_onboarding_uid','new-user']]:[]),writes=[];
  const create=document.createElement.bind(document);document.createElement=name=>{const el=create(name);if(name==='dialog'){el.showModal=()=>{el.open=true};el.close=()=>{el.open=false};}return el;};
  let refresh,selected='female',uid=user;
- const scope=vm.createContext({document,setTimeout:(fn,ms)=>setTimeout(fn,hanging?0:ms),clearTimeout,FormData:class{get(){return selected}},sessionStorage:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)},
+ const scope=vm.createContext({document,location:{pathname},setTimeout:(fn,ms)=>setTimeout(fn,hanging?0:ms),clearTimeout,FormData:class{get(){return selected}},sessionStorage:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)},
  accountPreferenceUserId:()=>uid,chooseDemonstrationModel:async v=>{writes.push(v);return hanging?new Promise(()=>{}):saved},onDemonstrationChange:fn=>refresh=fn,startDemonstrationPreference:()=>{}});
  vm.runInContext(fs.readFileSync('public/js/personalization-onboarding.js','utf8').replace(/^import[\s\S]*?;\r?\n/,''),scope);
  return {document,Event,memory,writes,refresh,select:v=>selected=v,setUser:v=>{uid=v;refresh()}};
@@ -42,4 +42,12 @@ test('a queued offline Firestore write cannot leave the mandatory dialog locked'
 test('a guest is not asked to select a model before signup',async()=>{
  const f=fixture({pending:false,user:null});f.memory.set('fp_guest_onboarding_pending','1');f.refresh();
  assert.equal(f.document.querySelector('dialog'),null);assert.deepEqual(f.writes,[]);
+});
+test('a new account can save a result before the dashboard preference prompt',()=>{
+ for (const pathname of ['/nutrition-builder.html','/workout-builder.html','/daily-nutrition.html','/metabolism.html','/my-workout-plans.html','/my-nutrition-plans.html']) {
+  const f=fixture({pathname});
+  assert.equal(f.document.querySelector('dialog'),null);
+  assert.equal(f.memory.get('fp_personalization_onboarding_uid'),'new-user');
+  assert.deepEqual(f.writes,[]);
+ }
 });

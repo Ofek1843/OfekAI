@@ -42,7 +42,14 @@ test("guest form drafts restore values and notify dependent controls", async () 
   assert.equal(elements[2].checked, true);
   assert.equal(elements[3].checked, false);
   assert.equal(elements[4].value, "31");
-  assert.deepEqual(changed, ["strength", "muscle", "mon", "wed", "age"]);
+  // A change on a deselected radio would overwrite the user's chosen goal.
+  assert.deepEqual(changed, ["muscle", "mon", "wed", "age"]);
+  changed.length = 0;
+  restoreForm({ elements }, [
+    { name: "goal", type: "radio", value: "strength", checked: true },
+    { name: "goal", type: "radio", value: "muscle", checked: false }
+  ]);
+  assert.deepEqual(changed, ["strength"]);
 });
 
 test("guest Google handoff retains the builder return path and draft", async () => {

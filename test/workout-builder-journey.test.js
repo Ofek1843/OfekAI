@@ -211,3 +211,17 @@ test('resume removes the flag and schedules generation once without another Gene
   assert.equal(h.timers.length,1);
   assert.equal(h.events.filter(([name])=>name==='generate_clicked').length,0);
 });
+test('equipment errors return to the grouped setup stage without erasing the goal',async()=>{
+  const h=await harness({signedIn:true,language:"he"});
+  h.valid();
+  h.run("wizardStepIndex=2; renderWizardStep()");
+  h.context.builderErrorMessage=()=> "בדיקת ציוד";
+  h.context.response={ok:false,status:422,json:async()=>({code:"CHECK_EQUIPMENT"})};
+  await h.submit();
+  const button=h.document.querySelector("#builder-status button");
+  assert.equal(button.textContent,"בדיקת הציוד");
+  button.click();
+  assert.equal(h.run("wizardStepIndex"),1);
+  assert.equal(h.document.querySelector("#goal").value,"buildMuscle");
+  assert.equal(h.events.filter(([name])=>name==="workout_generated").length,0);
+});

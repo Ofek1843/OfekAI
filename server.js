@@ -370,6 +370,7 @@ app.post("/api/legal/acceptance", async (req, res) => {
   const profileRef = getFuelPhysiqueFirestore().doc(`users/${user.uid}`);
   await profileRef.set({
     termsAccepted: true,
+    noticeRevision: publicLegalPolicy().noticeRevision,
     termsVersion: publicLegalPolicy().termsVersion,
     termsAcceptedAt: FieldValue.serverTimestamp(),
     privacyVersion: publicLegalPolicy().privacyVersion,
@@ -412,7 +413,7 @@ app.post("/api/analytics/event", (req, res) => {
     });
 
     console.log(
-      `[analytics] ${req.requestId} ${sanitized.event} path=${sanitized.path || "-"} title=${sanitized.title || "-"} ref=${sanitized.referrer ? "set" : "none"} campaign_source=${sanitized.properties?.campaign_source || "-"} campaign_medium=${sanitized.properties?.campaign_medium || "-"} campaign_name=${sanitized.properties?.campaign_name || "-"}`
+      `[analytics] ${req.requestId} ${sanitized.event} path=${sanitized.path || "-"} reason=${sanitized.event === "generation_failed" ? sanitized.properties?.reason || "unknown" : "-"} ref=${sanitized.referrer ? "set" : "none"} campaign_source=${sanitized.properties?.campaign_source || "-"} campaign_medium=${sanitized.properties?.campaign_medium || "-"} campaign_name=${sanitized.properties?.campaign_name || "-"}`
     );
 
     return res.status(204).end();
@@ -3354,7 +3355,6 @@ Injuries, limitations or special requests: ${String(limitations)}
       program.experience = experience;
     } catch (parseError) {
       console.error("Workout JSON parsing failed:", {
-        message: parseError.message,
         responseLength: cleanedResponse.length,
         startsWithJsonObject: cleanedResponse.startsWith("{"),
         endsWithJsonObject: cleanedResponse.endsWith("}")
@@ -3426,7 +3426,7 @@ Injuries, limitations or special requests: ${String(limitations)}
       applyVolumeTargets: !localDemoMode
     }).repairs;
     if (repairsAll.length > 0) {
-      console.info(`Workout repair applied for user ${user.uid}:`, repairsAll);
+      console.info("Workout repair applied", { count: repairsAll.length });
     }
 
     if (localDemoMode) {
@@ -3452,7 +3452,7 @@ Injuries, limitations or special requests: ${String(limitations)}
     let volumeRepairIssues = hardVolumeLedgerIssues(preRetryVolumeLedger);
 
     if (!validation.ok && !localDemoMode) {
-      console.warn(`Workout validation failed for user ${user.uid} (after deterministic repair):`, validation.errors);
+      console.warn("Workout validation required repair", { count: validation.errors.length });
     }
 
     if (localDemoMode) {
@@ -3518,16 +3518,16 @@ Injuries, limitations or special requests: ${String(limitations)}
           volumeRepairIssues = hardVolumeLedgerIssues(preRetryVolumeLedger);
 
           if (!validation.ok) {
-            console.warn(`Workout validation still failed for user ${user.uid} (after AI correction retry):`, validation.errors);
+            console.warn("Workout validation failed after correction", { count: validation.errors.length });
           }
         }
       } catch (retryError) {
-        console.error(`Workout correction retry failed for user ${user.uid}:`, retryError.message);
+        console.error("Workout correction retry failed", { status: Number(retryError.status) || 500 });
       }
     }
 
     if (validation.warnings.length > 0) {
-      console.info(`Workout validation warnings for user ${user.uid}:`, validation.warnings);
+      console.info("Workout validation warnings", { count: validation.warnings.length });
     }
 
     // Belt-and-suspenders language sanitization: the prompt already asks
@@ -3571,9 +3571,10 @@ Injuries, limitations or special requests: ${String(limitations)}
     if (!validation.ok) {
       return res.status(422).json({
         success: false,
-        error: language === "he"
-          ? "לא הצלחנו להרכיב תוכנית אימונים תקינה עם הציוד שנבחר. נסה שוב, או הרחב את הציוד הזמין."
-          : workoutValidationFailureMessage(validation, language)
+        code: validation.equipmentOk === false ? "CHECK_EQUIPMENT"
+          : validation.errors.some(issue => /scheduled|training days|exceeds .* limit/i.test(String(issue)))
+            ? "CHECK_SCHEDULE" : "RETRY_PLAN",
+        error: workoutValidationFailureMessage(validation, language)
       });
     }
 
@@ -3610,17 +3611,11 @@ Injuries, limitations or special requests: ${String(limitations)}
         daysPerWeek: parsedDays,
         sessionDuration: parsedDuration
       });
-      console.warn(`Workout volume gate failed for user ${user.uid}:`, {
-        cause: diagnosis.cause,
-        mappingComplete,
-        mappingCoveragePercent,
-        unknownExercises,
-        equipmentCoverage: diagnosis.equipmentCoverage,
-        details: diagnosis.details,
-        qualityBreakdown: privateQualityDiagnostic.perMuscle
-      });
+      console.warn("Workout volume gate rejected", { cause: diagnosis.cause, mappingComplete });
       return res.status(422).json({
         success: false,
+        code: diagnosis.cause === "equipment" ? "CHECK_EQUIPMENT"
+          : diagnosis.cause === "schedule" ? "CHECK_SCHEDULE" : "RETRY_PLAN",
         error: volumeFailureMessage(diagnosis.cause, language)
       });
     }
@@ -3659,7 +3654,7 @@ Injuries, limitations or special requests: ${String(limitations)}
       }
     });
   } catch (error) {
-    console.error("Workout builder error:", error);
+    console.error("Workout builder error:", {status: Number(error.status) || 500});
 
     if (error.name === "AbortError") {
       return res.status(504).json({
@@ -3686,7 +3681,9 @@ Injuries, limitations or special requests: ${String(limitations)}
     }
 
     return res.status(error.status || 500).json({
-      error: error.message || "Could not generate workout program"
+      error: error.status === 422 && localDemoMode && req.body?.language === "he"
+        ? "לא נמצאה התאמה בהדגמה. בדקו את בחירת השרירים והציוד."
+        : error.status < 500 ? error.message : providerUnavailableMessage(req.body?.language)
     });
   } finally {
     if (dedupeKey) inFlight.finish(dedupeKey);
@@ -4721,7 +4718,7 @@ ${slots
     try {
       aiPlan = JSON.parse(cleanedResponse);
     } catch (parseError) {
-      console.error("Nutrition JSON parsing failed:", parseError, cleanedResponse);
+      console.error("Nutrition JSON parsing failed", { responseLength: cleanedResponse.length });
     }
 
     const selectionByMealNumber = new Map();
@@ -4936,7 +4933,7 @@ ${slots
 
     if (!arithmeticCheck.exact) {
       // The visible numbers must always add up; this is not a tolerance.
-      console.error("Nutrition displayed arithmetic mismatch:", arithmeticCheck.mismatches);
+      console.error("Nutrition displayed arithmetic mismatch", { count: arithmeticCheck.mismatches.length });
       return res.status(502).json({
         error: isHebrew
           ? "לא הצלחנו להרכיב תפריט עקבי. נסו שוב."
@@ -4952,12 +4949,7 @@ ${slots
     // previously this only produced a server-side warning.
     const implausible = findImplausibleServings(plan);
     if (!totalsCheck.withinTolerance || implausible.length) {
-      console.warn(
-        `Nutrition plan rejected for uid=${user.uid}:`,
-        totalsCheck.failures.join("; "),
-        implausible.length ? `| implausible: ${implausible.join("; ")}` : "",
-        `| evaluations=${balanceResult.evaluations ?? "n/a"}`
-      );
+      console.warn("Nutrition plan rejected", { count: totalsCheck.failures.length });
       return res.status(422).json({
         error: isHebrew
           ? "לא הצלחנו לבנות תפריט שמתאים ליעדים שלך עם ההעדפות האלה. נסו לשנות מספר ארוחות, העדפה תזונתית או מגבלות."
@@ -4995,12 +4987,7 @@ ${slots
     // The post-rebalance plan must still satisfy the same gate as before it.
     const finalImplausible = findImplausibleServings(plan);
     if (!finalTotals.withinTolerance || !finalArithmetic.exact || finalImplausible.length) {
-      console.warn(
-        `Nutrition plan rejected after option rebalancing for uid=${user.uid}:`,
-        finalTotals.failures.join("; "),
-        finalArithmetic.mismatches.join("; "),
-        finalImplausible.join("; ")
-      );
+      console.warn("Nutrition plan rejected after rebalancing", { count: finalTotals.failures.length });
       return res.status(422).json({
         error: isHebrew
           ? "לא הצלחנו לבנות תפריט שמתאים ליעדים שלך עם ההעדפות האלה. נסו לשנות מספר ארוחות, העדפה תזונתית או מגבלות."
@@ -5014,7 +5001,7 @@ ${slots
     });
   } 
   catch (error) {
-    console.error("Nutrition builder error:", error);
+    console.error("Nutrition builder error:", {status: Number(error.status) || 500});
 
     if (error.name === "AbortError") {
       return res.status(504).json({
@@ -5023,9 +5010,7 @@ ${slots
     }
 
     return res.status(error.status || 500).json({
-      error:
-        error.message ||
-        "Could not generate nutrition plan"
+      error: error.status < 500 ? error.message : providerUnavailableMessage(req.body?.language)
     });
   }
 });

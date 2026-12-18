@@ -249,3 +249,5 @@ body.fp-route-auth .panel-cancel:hover {
 }
 
 body.fp-route-auth,html body.fp-route-auth.fp-v45-deep-ocean{background:#dbeaf4!important}
+
+body.fp-route-auth :is(.forgot-password-row,.privacy-note)[hidden] { display: none !important; }

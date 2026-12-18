@@ -105,7 +105,7 @@ for (const page of PAGES_WITH_INSTALL_PROMOTION) {
     assert.match(html, /<link rel="manifest" href="\/manifest\.json">/, `${page} must link the manifest`);
     assert.match(html, /navigator\.serviceWorker\.register\(['"]\/sw\.js['"]\)/, `${page} must register the service worker`);
     assert.match(html, /src="\/js\/pwa-install\.js(?:\?[^"]+)?"/, `${page} must load pwa-install.js`);
-    const color=page==='dashboard.html'?'#f8f7f4':page==='index.html'?'#f7f5f1':'#10131A';
+    const color=page==='dashboard.html'?'#f8f7f4':['index.html','workout-tracker.html'].includes(page)?'#f7f5f1':'#10131A';
     assert.ok(html.includes(`theme-color" content="${color}"`),`${page} theme-color must match its shell`);
     assert.match(html, /<meta name="application-name" content="FuelPhysique">/);
     assert.match(html, /<meta name="apple-mobile-web-app-title" content="FuelPhysique">/);

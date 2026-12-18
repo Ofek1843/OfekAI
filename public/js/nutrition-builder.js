@@ -37,7 +37,8 @@ function resumeGuestNutrition(user) {
   if (!user || new URLSearchParams(location.search).get("resumeGuest") !== "nutrition") return;
   const fields = readGuestDraft("nutrition");
   if (!fields) return;
-  restoreForm(form, fields);
+  if (!restoreForm(form, fields)) return;
+  form.dispatchEvent(new Event("nutrition-draft-restored"));
   measuredFormStages.add('builder_form_completed');
   resumedGuestDraft = true;
   const cleanUrl = new URL(location.href);
@@ -46,7 +47,11 @@ function resumeGuestNutrition(user) {
   setTimeout(() => form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })), 0);
 }
 
-guardProtectedPage({ onAuthenticated: resumeGuestNutrition, onSignedOut: () => { document.body.style.visibility = "visible"; } });
+guardProtectedPage({ onAuthenticated: resumeGuestNutrition, onSignedOut: () => {
+  document.body.style.visibility = "visible";
+  const fields = readGuestDraft("nutrition");
+  if (fields && restoreForm(form, fields)) form.dispatchEvent(new Event("nutrition-draft-restored"));
+} });
 async function authHeaders(contentType = "application/json") {
   const user = auth.currentUser;
   if (!user) throw new Error("Authentication required.");
@@ -325,13 +330,35 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (button.disabled) return;
 
+  const screening = form.querySelector('[name="screeningStatus"]');
+  if (screening?.value !== "none") {
+    const review = screening?.value === "review";
+    setStatus(review
+      ? (isHebrew ? "במצב הזה נדרשת התאמה אישית עם איש מקצוע." : "These circumstances require individual professional guidance.")
+      : (isHebrew ? "יש לענות על שאלת ההתאמה לפני ההמשך." : "Answer the suitability question before continuing."), true);
+    if (screening) {
+      screening.setAttribute("aria-describedby", "builder-status " + form.id + "-health-screening-help");
+      screening.focus();
+    }
+    trackEvent("builder_validation_error", {builder:"nutrition"});
+    return;
+  }
+  screening.setAttribute("aria-describedby", form.id + "-health-screening-help");
   measureFormStage('builder_form_completed');
 
   if (!auth.currentUser) {
     const nextPath = "/nutrition-builder.html?resumeGuest=nutrition";
-    try { sessionStorage.setItem("fp-guest-trial-v1:nutrition", JSON.stringify({ savedAt: Date.now(), payload: serializeForm(form) })); } catch {}
+    try {
+      sessionStorage.setItem("fp-guest-trial-v1:nutrition", JSON.stringify({ savedAt: Date.now(), payload: serializeForm(form) }));
+    } catch {
+      setStatus(isHebrew ? "אי אפשר לשמור את התשובות בדפדפן הזה. כדי להמשיך בלי לאבד אותן, יש לאפשר אחסון בדפדפן." : "Could not save this draft. Enable browser storage to continue without losing your answers.", true);
+      statusElement.focus();
+      return;
+    }
     measureFormStage('builder_auth_required');
     showSignupPrompt(document.querySelector("#builder-status"), "nutrition", nextPath, isHebrew, (method) => trackEvent("signup_handoff", { builder: "nutrition", method }));
+    statusElement.focus();
+    statusElement.scrollIntoView({block:"center"});
     return;
   }
 
@@ -393,7 +420,7 @@ form.addEventListener("submit", async (event) => {
     });
 
     failureReason = response.ok ? "empty_result" : generationFailureCategory(response.status);
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       const mappedMessage = builderErrorMessage({
         status: response.status,
@@ -411,11 +438,12 @@ form.addEventListener("submit", async (event) => {
 
 setStatus("");
 
-if (data.plan) {
+if (data?.plan) {
+  failureReason = "display_error";
   window.currentNutritionPlan = data.plan;
   renderNutritionPlan(data.plan);
-  window.fpFeedback?.revealResult(resultElement);
   trackEvent("nutrition_generated", { builder: "nutrition" });
+  window.fpFeedback?.revealResult(resultElement);
   if (resumedGuestDraft) { clearGuestDraft("nutrition"); resumedGuestDraft = false; }
   window.fpV47Success?.(button);
   return;
@@ -423,12 +451,12 @@ if (data.plan) {
 throw new Error(isHebrew ? "לא התקבלה תוכנית. התשובות נשמרו; נסו שוב." : "No plan was returned. Your answers are kept; please retry.");
   } catch (error) {
     trackEvent("generation_failed", { builder: "nutrition", reason: failureReason });
-    console.error(
-      "Nutrition builder request failed:",
-      error
-    );
-
-    setStatus(error.message, true);
+    console.error("Nutrition builder request failed:", failureReason);
+    const message = failureReason === "network_or_timeout"
+      ? (isHebrew ? "בדקו את החיבור ונסו שוב. התשובות עדיין בטופס." : "Check your connection and try again. Your answers are still here.")
+      : failureReason === "display_error" ? (isHebrew ? "לא ניתן להציג את התפריט. נסו שוב." : "Unable to display the menu. Try again.") : error.message;
+    setStatus(message, true);
+    statusElement.scrollIntoView({block:"center"});
   } finally {
     setLoading(false);
   }
@@ -443,6 +471,7 @@ function setLoading(isLoading) {
   window.fpFeedback?.setGenerating({anchor:statusElement,kind:'nutrition',language:currentLanguage,loading:isLoading});
 }
 function setStatus(message, isError = false) {
+  statusElement.classList.remove("guest-signup-prompt");
   statusElement.textContent = message;
   statusElement.classList.toggle("error", isError);
 }
@@ -754,6 +783,11 @@ function renderNutritionPlan(plan, activeOptions = null) {
       trackEvent("plan_saved", { type: "nutrition" });
       saveButton.textContent = isHebrew ? "✓ התפריט נשמר" : "✓ Nutrition Plan Saved";
       setStatus(isHebrew ? "תוכנית התזונה נשמרה בהצלחה." : "Nutrition plan saved successfully.");
+      const savedPlans = document.createElement("a");
+      savedPlans.href = "/my-nutrition-plans.html";
+      savedPlans.textContent = isHebrew ? "לתפריטים שלי" : "View my menus";
+      savedPlans.className = "saved-plans-link";
+      saveButton.after(savedPlans);
       window.fpV47Success?.(saveButton);
     } catch (error) {
       console.error("Could not save nutrition plan:", error);

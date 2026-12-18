@@ -29,6 +29,9 @@ export const ALLOWED_NEXT_PATHS = [
   "workout-builder.html",
   "nutrition-builder.html",
   "daily-nutrition.html",
+  "metabolism.html",
+  "my-workout-plans.html",
+  "my-nutrition-plans.html",
   "progress.html",
   "social.html",
   "workout-tracker.html",
@@ -74,7 +77,7 @@ export function resolveNextPath(requestedNext) {
 
   // These login CTAs lead to a specific product page, not a parameterized
   // action. Preserve the destination without widening the redirect surface.
-  if (["progress.html", "transformation-submit.html"].includes(filename)) {
+  if (["metabolism.html", "my-workout-plans.html", "my-nutrition-plans.html", "progress.html", "transformation-submit.html"].includes(filename)) {
     return keys.length ? DEFAULT_NEXT_PATH : url.pathname;
   }
 

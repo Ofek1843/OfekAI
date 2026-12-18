@@ -115,6 +115,7 @@ test("successful signup sends exactly one PII-free GA4 conversion only after con
       window: {
         location: { pathname: "/auth.html", search: "" },
         sessionStorage: { getItem: () => null, setItem() {} },
+        fpAnalyticsConsent: withConsent ? "granted" : "denied",
         ...(withConsent ? { gtag: (...args) => gtagCalls.push(args) } : {})
       },
       document: { referrer: "", title: "Login" },
@@ -156,4 +157,13 @@ test("all ordinary HTML pages install the consent loader, and policy discloses t
   assert.match(server, /Exercise Library:[\s\S]*?google-analytics-consent\.js/);
   const privacy = fs.readFileSync(path.join(ROOT, "public/privacy.html"), "utf8");
   assert.match(privacy, /Google Analytics is optional and does not load until you accept it/);
+});
+test("first-party analytics waits for permission and never replays declined actions", () => {
+  for (const stored of [null, "denied", "granted"]) {
+    const {scope} = runPage({ stored, withAnalytics:true });
+    let sends = 0;
+    scope.navigator.sendBeacon = () => { sends++; return true; };
+    vm.runInContext('trackEvent("page_view"); trackEvent("builder_open", {builder:"workout"});',scope);
+    assert.equal(sends,stored === "granted" ? 2 : 0);
+  }
 });

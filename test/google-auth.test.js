@@ -267,24 +267,12 @@ test("auth.js resolves the locale from the app-wide language key and applies lab
   assert.match(AUTH_JS, /function applyLocalizedLabels/);
 });
 
-test("Hebrew RTL is scoped to the new elements, never applied to the whole document", () => {
-  const apply = AUTH_JS.match(/function applyLocalizedLabels\([\s\S]*?\n\}/);
-  assert.ok(apply, "expected an applyLocalizedLabels function");
-  assert.match(apply[0], /"rtl"/, "Hebrew must still set RTL on the localized elements");
-  assert.doesNotMatch(
-    apply[0],
-    /documentElement\.setAttribute\(\s*"dir"/,
-    "flipping <html dir> would right-align the pre-existing English email/password form"
-  );
-  // The scoped element list may grow as new feature panels are added (e.g.
-  // the forgot-password panel) — what must hold is that it's a specific,
-  // named list of elements, not the whole document.
-  const scopedListMatch = apply[0].match(/for \(const element of \[([^\]]+)\]\)/);
-  assert.ok(scopedListMatch, "expected a scoped element list, not a document-wide RTL flip");
-  const scopedElements = scopedListMatch[1].split(",").map((s) => s.trim());
-  for (const required of ["googleButton", "termsGatePanel", "linkAccountPanel"]) {
-    assert.ok(scopedElements.includes(required), `${required} must remain in the RTL-scoped element list`);
-  }
+test("Hebrew login and registration use RTL with an LTR email field", () => {
+  assert.ok(AUTH_JS.includes('document.documentElement.dir = "rtl"'));
+  assert.ok(AUTH_JS.includes('document.documentElement.lang = "he"'));
+  assert.ok(AUTH_HTML.includes('input[type="email"] { direction:ltr'));
+  assert.ok(AUTH_JS.includes('signupTab.textContent = "הרשמה"'));
+  assert.ok(AUTH_JS.includes('loginTab.textContent = "כניסה"'));
 });
 
 test("the terms-gate consent sentence is localized and keeps a real link to the terms", () => {
@@ -294,14 +282,15 @@ test("the terms-gate consent sentence is localized and keeps a real link to the 
   const render = AUTH_JS.match(/function renderTermsGateConsent\([\s\S]*?\n\}/);
   assert.ok(render, "expected a renderTermsGateConsent function");
   assert.match(render[0], /strings\.termsGateCheckboxBefore/);
-  assert.match(render[0], /strings\.termsGateCheckboxLink/);
+  assert.ok(render[0].includes('policyLink("/privacy.html"'));
   assert.match(render[0], /strings\.termsGateCheckboxAfter/);
-  assert.match(render[0], /link\.href = "\/terms\.html"/, "the consent sentence must still link to the terms");
+  assert.ok(render[0].includes('policyLink("/terms.html"'));
   assert.match(render[0], /rel = "noopener"/);
 
   // Built from DOM nodes, never an HTML string.
   assert.doesNotMatch(render[0], /innerHTML/, "the consent sentence must not be assembled via innerHTML");
-  assert.match(render[0], /createTextNode/);
+  assert.match(render[0], /replaceChildren/);
+  assert.match(render[0], /signupConsent/);
 
   assert.match(AUTH_JS, /applyLocalizedLabels[\s\S]*?renderTermsGateConsent\(\)/, "the consent sentence must be rendered during label application");
 
@@ -643,7 +632,11 @@ test("allowlisted safe product destinations are preserved", () => {
   assert.equal(resolveNextPath("/app.html?settings=open&section=account"), "/app.html?settings=open&section=account");
   assert.equal(resolveNextPath("/social.html"), "/social.html", "the social landing page is a safe post-auth destination");
   assert.equal(resolveNextPath("/workout-tracker.html"), "/workout-tracker.html", "the tracker landing page is a safe post-auth destination");
-  assert.deepEqual(ALLOWED_NEXT_PATHS, ["dashboard.html", "app.html", "workout-builder.html", "nutrition-builder.html", "daily-nutrition.html", "progress.html", "social.html", "workout-tracker.html", "transformation-submit.html"]);
+  for (const page of ["metabolism", "my-workout-plans", "my-nutrition-plans"]) {
+    assert.equal(resolveNextPath("/" + page + ".html"), "/" + page + ".html");
+    assert.equal(resolveNextPath("/" + page + ".html?next=evil"), DEFAULT_NEXT_PATH);
+  }
+  assert.deepEqual(ALLOWED_NEXT_PATHS, ["dashboard.html", "app.html", "workout-builder.html", "nutrition-builder.html", "daily-nutrition.html", "metabolism.html", "my-workout-plans.html", "my-nutrition-plans.html", "progress.html", "social.html", "workout-tracker.html", "transformation-submit.html"]);
 });
 
 test("any other next value falls back to the dashboard — the login page is not an open redirect", () => {

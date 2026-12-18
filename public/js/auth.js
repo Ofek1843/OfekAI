@@ -43,7 +43,12 @@ import {
   getVerificationStrings
 } from "./email-verification-core.mjs";
 
-const locale = (localStorage.getItem("ofek-ai-language") || "en") === "he" ? "he" : "en";
+let locale = "en";
+try {
+  if (localStorage.getItem("ofek-ai-language") === "he") locale = "he";
+} catch { /* Continue with the default language when browser storage is blocked. */ }
+const he = locale === "he";
+const embeddedBrowser = /Instagram|FBAN|FBAV|TikTok|musical_ly|BytedanceWebview/i.test(navigator.userAgent);
 const strings = getAuthStrings(locale);
 const verificationStrings = getVerificationStrings(locale);
 const actionCodeSettings = buildActionCodeSettings(window.location.origin, { localDevelopment: Boolean(auth.emulatorConfig) });
@@ -240,14 +245,19 @@ function changeMode(mode) {
 
   displayNameInput.required = !isLogin;
   termsGroup?.classList.toggle("hidden", isLogin);
+  document.querySelector(".forgot-password-row").hidden = !isLogin;
+  document.querySelector(".privacy-note").hidden = !isLogin;
+  document.getElementById("signupNotice").hidden = isLogin;
+  loginTab.setAttribute("aria-pressed", String(isLogin));
+  signupTab.setAttribute("aria-pressed", String(!isLogin));
   if (termsAccepted) {
     termsAccepted.required = !isLogin;
     if (isLogin) termsAccepted.checked = false;
   }
 
   submitButton.textContent = isLogin
-    ? "Log in"
-    : "Create account";
+    ? (he ? "כניסה" : "Log in")
+    : (he ? "יצירת חשבון" : "Create account");
 
   passwordInput.autocomplete = isLogin
     ? "current-password"
@@ -286,14 +296,31 @@ function applyLocalizedLabels() {
   if (forgotPasswordSubmit) forgotPasswordSubmit.textContent = verificationStrings.forgotPasswordSubmit;
   if (forgotPasswordCancel) forgotPasswordCancel.textContent = verificationStrings.forgotPasswordCancel;
 
-  if (locale === "he") {
-    // Scoped to the elements this feature introduced, NOT the whole document:
-    // the email/password form on this page is still English, and flipping
-    // <html dir> would right-align that pre-existing layout too.
-    for (const element of [googleButton, termsGatePanel, linkAccountPanel, forgotPasswordLink, forgotPasswordPanel]) {
-      element?.setAttribute("dir", "rtl");
-      element?.setAttribute("lang", "he");
+  if (he) {
+    document.documentElement.dir = "rtl";
+    document.documentElement.lang = "he";
+    document.title = "כניסה והרשמה | FuelPhysique";
+    document.querySelector(".brand p").textContent = "תוכניות אימון ותזונה אישיות ומעקב אחר ההתקדמות שלך במקום אחד.";
+    const privacyNote = document.querySelector(".privacy-note");
+    privacyNote.firstChild.textContent = "תוכניות האימון, התפריטים, יומן התזונה וההתקדמות נשמרים בחשבון שלך. ";
+    privacyNote.querySelector("a").textContent = "תנאי השימוש והצהרת הבריאות";
+    loginTab.textContent = "כניסה";
+    signupTab.textContent = "הרשמה";
+    for (const [id, label] of Object.entries({displayName:"שם מלא", email:"כתובת אימייל", password:"סיסמה", linkEmail:"כתובת אימייל"})) {
+      document.querySelector('label[for="' + id + '"]').textContent = label;
     }
+    displayNameInput.placeholder = "שם פרטי ומשפחה";
+    passwordInput.placeholder = "לפחות 6 תווים";
+    document.getElementById("linkPassword").placeholder = "הסיסמה שלך";
+    document.querySelector(".remember-consent span").textContent = "לזכור אותי במכשיר הזה";
+  }
+  changeMode(currentMode);
+  const hint = document.getElementById("embeddedHint");
+  if (embeddedBrowser) {
+    hint.hidden = false;
+    hint.textContent = he
+      ? "אם הכניסה עם Google לא עובדת כאן, נסו אימייל. במעבר לדפדפן אחר הטיוטה עשויה להישאר כאן."
+      : "If Google sign-in is unavailable, try email. Your draft may stay here if you switch browsers.";
   }
 }
 
@@ -302,20 +329,30 @@ function applyLocalizedLabels() {
 // markup is ever injected, and so each locale can place the link where its
 // own sentence structure needs it.
 function renderTermsGateConsent() {
-  const container = document.getElementById("termsGateCheckboxLabel");
-  if (!container) return;
-
-  const link = document.createElement("a");
-  link.href = "/terms.html";
-  link.target = "_blank";
-  link.rel = "noopener";
-  link.textContent = strings.termsGateCheckboxLink;
-
-  container.replaceChildren(
-    document.createTextNode(strings.termsGateCheckboxBefore),
-    link,
-    document.createTextNode(strings.termsGateCheckboxAfter)
-  );
+  function policyLink(url, text) {
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = text;
+    return link;
+  }
+  for (const id of ["termsGateCheckboxLabel", "signupConsent"]) {
+    document.getElementById(id).replaceChildren(
+      strings.termsGateCheckboxBefore,
+      policyLink("/terms.html", he ? "תנאי השימוש והצהרת הבריאות" : "Terms and Health Disclaimer"),
+      he ? " ואת " : " and the ",
+      policyLink("/privacy.html", he ? "מדיניות הפרטיות" : "Privacy Notice"),
+      strings.termsGateCheckboxAfter
+    );
+  }
+  for (const id of ["signupNotice", "gateNotice"]) {
+    document.getElementById(id).replaceChildren(he
+      ? "ההרשמה מגיל 15. מסירת הפרטים לבחירתך. ללא פרטי החובה אי אפשר ליצור חשבון. מפעיל האתר Ofek Zehavi משתמש בהם לניהול החשבון ולשמירת תוכניות באמצעות Firebase של Google. "
+      : "For ages 15 and up. Providing details is voluntary. Required fields are needed to create an account. The site operator Ofek Zehavi uses Google Firebase to manage accounts and save plans. ",
+      policyLink("/privacy.html#rights", he ? "עיון, תיקון ויצירת קשר" : "Access, correction and contact")
+    );
+  }
 }
 
 function setTextById(id, text) {
@@ -775,7 +812,7 @@ authForm.addEventListener(
 
     if (!email || !password) {
       showMessage(
-        "Please enter your email and password.",
+        (he ? "יש להזין כתובת אימייל וסיסמה." : "Please enter your email and password."),
         "error"
       );
 
@@ -787,7 +824,7 @@ authForm.addEventListener(
       displayName.length < 2
     ) {
       showMessage(
-        "Please enter your full name.",
+        (he ? "יש להזין שם מלא." : "Please enter your full name."),
         "error"
       );
 
@@ -795,13 +832,13 @@ authForm.addEventListener(
     }
 
     if (currentMode === "signup" && !termsAccepted?.checked) {
-      showMessage("You must accept the Terms and Health Disclaimer to create an account.", "error");
+      showMessage((he ? "כדי ליצור חשבון יש לאשר את תנאי השימוש, הצהרת הבריאות ומדיניות הפרטיות." : "You must accept the Terms and Health Disclaimer to create an account."), "error");
       return;
     }
 
     if (password.length < 6) {
       showMessage(
-        "The password must contain at least 6 characters.",
+        (he ? "הסיסמה צריכה להכיל לפחות 6 תווים." : "The password must contain at least 6 characters."),
         "error"
       );
 
@@ -812,8 +849,8 @@ authForm.addEventListener(
 
     submitButton.textContent =
       currentMode === "login"
-        ? "Logging in..."
-        : "Creating account...";
+        ? (he ? "מתחברים…" : "Logging in...")
+        : (he ? "יוצרים חשבון…" : "Creating account...");
 
     try {
       await setPersistence(
@@ -896,7 +933,7 @@ authForm.addEventListener(
         authenticationCompleted = true;
 
         showMessage(
-          "Logged in successfully. Redirecting...",
+          (he ? "הכניסה הצליחה. מעבירים אותך לאתר…" : "Logged in successfully. Redirecting..."),
           "success"
         );
       }
@@ -905,10 +942,7 @@ window.setTimeout(() => {
   redirectToProduct();
 }, 800);
     } catch (error) {
-      console.error(
-        "Firebase authentication error:",
-        error
-      );
+      console.error("Firebase authentication error:", error?.code || "unknown");
 
       showMessage(
         getFriendlyError(error.code),
@@ -919,8 +953,8 @@ window.setTimeout(() => {
 
       submitButton.textContent =
         currentMode === "login"
-          ? "Log in"
-          : "Create account";
+          ? (he ? "כניסה" : "Log in")
+          : (he ? "יצירת חשבון" : "Create account");
     }
   }
 );
@@ -962,7 +996,7 @@ async function bootstrap() {
   // Firebase's persisted auth state first so an existing session is never
   // silently switched to a different Google account. Use redirect (not a
   // popup) because the explicit gesture occurred on the previous page.
-  if (new URLSearchParams(window.location.search).get("provider") === "google") {
+  if (!embeddedBrowser && new URLSearchParams(window.location.search).get("provider") === "google") {
     const initialUser = await new Promise((resolve) => {
       const unsubscribe = onAuthStateChanged(auth, (user) => {
         unsubscribe();
@@ -1015,7 +1049,7 @@ async function bootstrap() {
     }
 
     revealPage();
-    if (!user) offerGoogleOneTap();
+    if (!user && !embeddedBrowser) offerGoogleOneTap();
   });
 }
 

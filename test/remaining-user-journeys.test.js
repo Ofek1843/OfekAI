@@ -104,7 +104,10 @@ test("keyboard and accessibility contracts cover navigation, forms, dialogs and 
     assert.match(css(sheet), /:focus(?:-visible)?/, `${sheet} exposes keyboard focus styling`);
     assert.match(css(sheet), /@media/, `${sheet} exposes responsive rules`);
   }
-  includes(js("nutrition-builder"), "event.key === \"Escape\"", "nutrition shopping-list Escape handling");
+  const shoppingList = read('public/js/shopping-list.mjs');
+  includes(shoppingList, "document.createElement('dialog')", "shopping list uses native Escape handling");
+  includes(shoppingList, "d.showModal()", "shopping list is a modal");
+  includes(shoppingList, "d.addEventListener('close'", "dismissal cleans up the dialog");
 });
 
 test("Workout Builder, saved plans and Tracker preserve the user journey", () => {
@@ -141,10 +144,10 @@ test("Nutrition saved plans and Manual Nutrition advanced interactions preserve 
   includes(manual, "toggleMenu", "manual nutrition mobile summary");
 
   const nutrition = js("nutrition-builder");
-  for (const fragment of ["saveButton.disabled = true", "dailyCalories", "proteinGrams", "carbsGrams", "fatGrams", "copyShoppingListButton", "share-nutrition-button"]) {
+  for (const fragment of ["saveButton.disabled = true", "dailyCalories", "proteinGrams", "carbsGrams", "fatGrams", "openShoppingList", "share-nutrition-button"]) {
     includes(nutrition, fragment, `nutrition ${fragment}`);
   }
-  includes(nutrition, "shoppingListModal", "nutrition shopping list modal");
+  includes(read("public/js/shopping-list.mjs"), "navigator.clipboard.writeText", "shopping list copy");
 
   const saved = js("my-nutrition-plans");
   includes(saved, "guardProtectedPage", "saved nutrition auth guard");

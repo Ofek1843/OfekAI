@@ -700,3 +700,8 @@ body.landing-page.fp-v45-deep-ocean.fp-route-index .landing-section.final-cta {
 }
 
 .editorial-hero-photo[src*="landing-training-female-v5.webp"] { object-position: center top !important; }
+body .language-welcome .language-welcome__eyebrow,
+body .language-welcome #welcomeLanguageLabel {
+  color: #113455 !important;
+  -webkit-text-fill-color: #113455 !important;
+}

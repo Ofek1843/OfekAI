@@ -57,7 +57,11 @@ export function restoreForm(form, fields) {
     if (!target) continue;
     if (saved.type === "checkbox" || saved.type === "radio") target.checked = Boolean(saved.checked);
     else target.value = saved.value;
-    target.dispatchEvent(new Event("change", { bubbles: true }));
+    // Browsers fire change for a selected radio only. Dispatching for an
+    // unchecked option could replace a restored goal with the last option.
+    if (saved.type !== "radio" || target.checked) {
+      target.dispatchEvent(new Event("change", { bubbles: true }));
+    }
   }
   return true;
 }

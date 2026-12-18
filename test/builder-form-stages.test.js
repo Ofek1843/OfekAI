@@ -18,11 +18,17 @@ for(const kind of ['workout','nutrition']) {
  });
  test(`${kind}: resuming guest answers does not count a second form completion`,()=>{
   const {scope,calls}=tracker();
-  Object.assign(scope,{URL,URLSearchParams,location:{search:`?resumeGuest=${kind}`,href:`http://localhost/${kind}-builder.html?resumeGuest=${kind}`},history:{replaceState(){}},readGuestDraft:()=>[{name:'age',value:'28'}],restoreWorkoutDraft(){},restoreForm(){},setTimeout:fn=>fn(),Event:class {}});
-  scope.form.dispatchEvent=()=>scope.measureFormStage('builder_form_completed');
+  Object.assign(scope,{URL,URLSearchParams,location:{search:`?resumeGuest=${kind}`,href:`http://localhost/${kind}-builder.html?resumeGuest=${kind}`},history:{replaceState(){}},readGuestDraft:()=>[{name:'age',value:'28'}],restoreWorkoutDraft(){},restoreForm(){return true;},setTimeout:fn=>fn(),Event});
+  const events=[];
+  scope.form.dispatchEvent=event=>{
+   events.push(event.type);
+   if(event.type==='submit')scope.measureFormStage('builder_form_completed');
+  };
   vm.runInContext('let resumedGuestDraft=false;\n'+source.match(/function resumeGuest(?:Workout|Nutrition)\(user\) \{[\s\S]*?\n\}/)[0],scope);
   const resume=scope[kind==='workout'?'resumeGuestWorkout':'resumeGuestNutrition'];
-  resume({uid:'unit-test'});scope.measureFormStage('builder_form_completed');
+  resume({uid:'unit-test'});
+  assert.deepEqual(events,kind==='nutrition'?['nutrition-draft-restored','submit']:['submit']);
+  scope.measureFormStage('builder_form_completed');
   assert.equal(calls.length,0);
  });
  test(`${kind}: a throwing analytics provider does not break form interaction`,()=>{
